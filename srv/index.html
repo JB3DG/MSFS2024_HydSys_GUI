@@ -1,0 +1,1459 @@
+<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light}body{margin:0;font:14px system-ui}[hidden]{display:none!important}</style></head><body><title>EX1 Hydraulics Builder</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+Condensed:wght@500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<style>
+/* Layout: full-height workbench — palette | schematic board | inspector. ISO-1219-style glyphs, systems colour-coded like airliner hydraulic schematics. */
+:root{
+  --bg:#e9edf1; --surface:#ffffff; --surface-2:#f4f6f9; --ink:#17202b; --muted:#5a6573; --rule:#d2d9e1;
+  --grid:rgba(23,32,43,.07); --board:#f7f9fb;
+  --accent:#6a43cf; --accent-soft:rgba(106,67,207,.12); --on-accent:#ffffff;
+  --sys1:#1c9a52; --sys2:#2a6bd4; --sys3:#c88700; --sys4:#b8327a; --sys5:#11878a; --sys6:#cf5f1d; --sysx:#8d97a3;
+  --err:#c42b2b; --warn:#a96400; --info:#4a6a8a;
+  --f-ui:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --f-label:"IBM Plex Sans Condensed","Arial Narrow",system-ui,sans-serif;
+  --f-mono:"IBM Plex Mono",ui-monospace,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0d1116; --surface:#161c23; --surface-2:#1c232b; --ink:#e2e7ed; --muted:#93a0ad; --rule:#2a333e;
+  --grid:rgba(255,255,255,.045); --board:#11161c;
+  --accent:#a68cf2; --accent-soft:rgba(166,140,242,.16); --on-accent:#140d26;
+  --sys1:#3cc477; --sys2:#5b95f0; --sys3:#e3a826; --sys4:#e0619f; --sys5:#2fb7b9; --sys6:#ec8445; --sysx:#7b8693;
+  --err:#ff6b6b; --warn:#f0a83a; --info:#8fb0d0; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0d1116; --surface:#161c23; --surface-2:#1c232b; --ink:#e2e7ed; --muted:#93a0ad; --rule:#2a333e;
+  --grid:rgba(255,255,255,.045); --board:#11161c;
+  --accent:#a68cf2; --accent-soft:rgba(166,140,242,.16); --on-accent:#140d26;
+  --sys1:#3cc477; --sys2:#5b95f0; --sys3:#e3a826; --sys4:#e0619f; --sys5:#2fb7b9; --sys6:#ec8445; --sysx:#7b8693;
+  --err:#ff6b6b; --warn:#f0a83a; --info:#8fb0d0; color-scheme:dark}
+
+html,body{height:100%}
+body{background:var(--bg);color:var(--ink);font-family:var(--f-ui);font-size:13px;line-height:1.45}
+*{box-sizing:border-box}
+button,select,input,textarea{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+
+#app{height:100%;display:grid;grid-template-rows:auto 1fr;gap:10px;
+  padding-block:10px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+
+/* top bar */
+.top{display:flex;align-items:center;gap:16px;flex-wrap:wrap;justify-content:space-between}
+.brand{display:flex;align-items:center;gap:10px;min-width:0}
+.brand svg{width:30px;height:30px;color:var(--accent);flex:none}
+.brand h1{margin:0;font-family:var(--f-label);font-weight:600;font-size:18px;letter-spacing:.01em;text-wrap:balance}
+.brand p{margin:0;color:var(--muted);font-size:12px}
+.brand code{font-family:var(--f-mono);font-size:11.5px}
+.tools{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.btn{display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 11px;border:1px solid var(--rule);background:var(--surface);border-radius:5px;cursor:pointer;white-space:nowrap}
+.btn:hover{border-color:var(--muted)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--on-accent);font-weight:500}
+.btn.danger{color:var(--err)}
+.btn:disabled{opacity:.45;cursor:default}
+.btn svg{width:15px;height:15px}
+select.btn{padding-right:6px}
+.sep{width:1px;height:20px;background:var(--rule)}
+
+/* workbench */
+.work{display:grid;grid-template-columns:150px minmax(0,1fr) 360px;gap:10px;min-height:0}
+.palette{display:flex;flex-direction:column;gap:4px;min-height:0;overflow:auto}
+.palette h2,.panel h2{margin:4px 2px 4px;font-family:var(--f-label);font-size:11px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.pal{display:flex;align-items:center;gap:8px;padding:7px 8px;border:1px solid var(--rule);border-radius:5px;background:var(--surface);cursor:grab;text-align:left;width:100%}
+.pal:hover{border-color:var(--accent);color:var(--accent)}
+.pal svg{width:22px;height:22px;flex:none}
+.pal span{display:flex;flex-direction:column;line-height:1.2}
+.pal small{color:var(--muted);font-size:10.5px}
+.pal-note{color:var(--muted);font-size:11px;margin:6px 2px 0}
+
+.canvas{position:relative;overflow:hidden;border:1px solid var(--rule);border-radius:7px;background-color:var(--board);
+  background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);
+  touch-action:none;min-height:0;cursor:default}
+.canvas.panning{cursor:grabbing}
+#world{position:absolute;left:0;top:0;width:1px;height:1px;transform-origin:0 0}
+#wires{position:absolute;left:0;top:0;width:1px;height:1px;overflow:visible;pointer-events:none}
+#wires .w{fill:none;stroke-width:2.2;stroke-linecap:round}
+#wires .w.ret{stroke-dasharray:7 5;opacity:.75}
+#wires .w.feat{stroke-dasharray:1 5;stroke-width:2.6}
+#wires .w.sel{stroke-width:4.5}
+#wires .w.temp{stroke:var(--accent);stroke-dasharray:5 4}
+#wires .hit{fill:none;stroke:transparent;stroke-width:14;pointer-events:stroke;cursor:pointer}
+.box{position:absolute;border:1px dashed var(--accent);background:var(--accent-soft);pointer-events:none}
+
+/* nodes */
+.node{position:absolute;left:0;top:0;min-width:178px;background:var(--surface);border:1px solid var(--rule);border-radius:6px;
+  box-shadow:0 1px 2px rgba(0,0,0,.06);font-size:12px;user-select:none;-webkit-user-select:none;cursor:grab}
+.node.sel{outline:2px solid var(--accent);outline-offset:1px}
+.nh{display:flex;align-items:center;gap:6px;padding:5px 8px 5px;border-top:3px solid var(--c);border-radius:5px 5px 0 0;border-bottom:1px solid var(--rule)}
+.k-ptu .nh{border-image:linear-gradient(90deg,var(--c) 50%,var(--c2) 50%) 1;border-top-width:3px;border-radius:0}
+.nh svg{width:16px;height:16px;flex:none;color:var(--c)}
+.nh .kind{font-family:var(--f-label);font-size:10.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);flex:none}
+.nh .nm{font-family:var(--f-mono);font-size:12px;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.np{display:grid;grid-template-columns:auto auto;justify-content:space-between;gap:0 14px;padding:5px 0}
+.np .col{display:flex;flex-direction:column;gap:2px}
+.port{display:flex;align-items:center;gap:6px;height:20px;font-size:11px;color:var(--muted);cursor:crosshair;white-space:nowrap}
+.col.in .port{margin-left:-6px}
+.col.out .port{flex-direction:row-reverse;margin-right:-6px}
+.dot{width:11px;height:11px;border-radius:50%;border:2px solid var(--pc,var(--c));background:var(--surface);flex:none;transition:transform .1s}
+.port.ret .dot{border-radius:2px}
+.port.on .dot{background:var(--pc,var(--c))}
+.port:hover .dot,.canvas.wiring .dot{transform:scale(1.3)}
+.ns{padding:4px 8px 6px;border-top:1px dashed var(--rule);font-family:var(--f-mono);font-size:10.5px;color:var(--muted);white-space:nowrap}
+.k-ptu .col.in .port:nth-child(1),.k-ptu .col.out .port:nth-child(1),.k-ptu .col.out .port:nth-child(2){--pc:var(--c)}
+.k-ptu .col.in .port:nth-child(2),.k-ptu .col.out .port:nth-child(3),.k-ptu .col.out .port:nth-child(4){--pc:var(--c2)}
+
+.k-line{min-width:0;display:flex;align-items:center;gap:6px;height:28px;padding:0 14px;border-radius:14px;border-color:var(--c);border-width:1.5px}
+.k-line .kind{font-family:var(--f-label);font-size:10px;letter-spacing:.08em;color:var(--muted)}
+.k-line .nm{font-family:var(--f-mono);font-size:11.5px;white-space:nowrap}
+.k-line .flag{font-family:var(--f-mono);font-size:9.5px;padding:0 4px;border-radius:3px;background:var(--surface-2);color:var(--muted);border:1px solid var(--rule)}
+.k-line .port{position:absolute;height:auto}
+.k-line .p-in{left:-6.5px;top:50%;transform:translateY(-50%)}
+.k-line .p-out{right:-6.5px;top:50%;transform:translateY(-50%)}
+.k-line .p-feat,.k-valve .p-feat,.k-accumulator .p-feat{left:50%;transform:translateX(-50%)}
+.k-line .p-feat{top:-6.5px}
+.k-line .p-feat .dot,.k-valve .p-feat .dot,.k-accumulator .p-feat .dot{border-style:dotted;border-radius:2px;width:12px;height:12px}
+.k-valve,.k-accumulator{min-width:150px}
+.k-valve .port.p-feat,.k-accumulator .port.p-feat{position:absolute;bottom:-6.5px;height:auto}
+
+.hud{position:absolute;right:10px;bottom:10px;display:flex;gap:4px;align-items:center}
+.hud .btn{height:28px;padding:0 8px;background:var(--surface)}
+.hud .z{font-family:var(--f-mono);font-size:11px;color:var(--muted);min-width:42px;text-align:center}
+.hint-bar{position:absolute;left:10px;bottom:10px;font-size:11px;color:var(--muted);background:var(--surface);border:1px solid var(--rule);border-radius:5px;padding:4px 8px;max-width:calc(100% - 210px)}
+.hint-bar kbd{font-family:var(--f-mono);font-size:10px;border:1px solid var(--rule);border-radius:3px;padding:0 3px}
+
+/* side panel */
+.panel{display:flex;flex-direction:column;min-height:0;border:1px solid var(--rule);border-radius:7px;background:var(--surface)}
+.tabs{display:flex;border-bottom:1px solid var(--rule);padding:0 6px;flex:none;overflow-x:auto}
+.tab{appearance:none;border:0;background:none;padding:9px 10px 8px;cursor:pointer;color:var(--muted);border-bottom:2px solid transparent;margin-bottom:-1px;white-space:nowrap;font-weight:500}
+.tab[aria-selected="true"]{color:var(--ink);border-bottom-color:var(--accent)}
+.tab .cnt{font-family:var(--f-mono);font-size:10.5px;padding:0 5px;border-radius:8px;margin-left:4px;background:var(--surface-2);border:1px solid var(--rule)}
+.tab .cnt.bad{background:var(--err);border-color:var(--err);color:#fff}
+.tab .cnt.meh{background:var(--warn);border-color:var(--warn);color:#fff}
+.pane{flex:1;min-height:0;overflow:auto;padding:12px 14px 18px}
+.pane[hidden]{display:none}
+
+.ihead{display:flex;align-items:center;gap:8px;margin-bottom:10px}
+.ihead svg{width:24px;height:24px;color:var(--c,var(--accent));flex:none}
+.ihead .t{font-family:var(--f-label);font-weight:600;font-size:15px}
+.ihead .s{color:var(--muted);font-size:11.5px}
+.ihead .grow{flex:1;min-width:0}
+.fld{display:flex;flex-direction:column;gap:3px;margin-bottom:10px}
+.fld>label{display:flex;align-items:baseline;gap:6px;font-family:var(--f-mono);font-size:11.5px;color:var(--ink)}
+.fld>label em{font-style:normal;font-family:var(--f-ui);font-size:10px;color:var(--accent)}
+.fld>label .u{margin-left:auto;font-size:10.5px;color:var(--muted)}
+.fld input[type=text],.fld input:not([type]),.fld select,textarea{width:100%;height:30px;padding:0 8px;border:1px solid var(--rule);border-radius:4px;background:var(--surface-2)}
+.fld input:focus,.fld select:focus,textarea:focus{border-color:var(--accent);outline:none}
+.hint{margin:0;color:var(--muted);font-size:11px;line-height:1.4}
+.chk{display:flex;align-items:center;gap:6px;font-size:12px;cursor:pointer}
+.grp{border-top:1px solid var(--rule);margin-top:12px;padding-top:10px}
+.grp h3{margin:0 0 6px;font-family:var(--f-label);font-size:11px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.refs{display:flex;flex-wrap:wrap;gap:4px}
+.ref{font-family:var(--f-mono);font-size:11px;padding:1px 6px;border-radius:3px;background:var(--surface-2);border:1px solid var(--rule)}
+.simvars{font-family:var(--f-mono);font-size:10.5px;color:var(--muted);line-height:1.6}
+.sys{display:flex;align-items:center;gap:8px;padding:4px 0;font-size:12px}
+.sys i{width:12px;height:12px;border-radius:3px;background:var(--c);flex:none}
+.sys b{font-family:var(--f-mono);font-weight:500}
+.sys span{color:var(--muted);margin-left:auto;font-size:11px}
+ul.how{margin:0;padding-left:16px;color:var(--muted);font-size:12px}
+ul.how li{margin-bottom:4px}
+ul.how b{color:var(--ink);font-weight:500}
+
+.out-bar{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:10px}
+.out-bar .chk{margin-right:auto}
+pre.cfg{margin:0;font-family:var(--f-mono);font-size:11.3px;line-height:1.6;white-space:pre;overflow-x:auto;background:var(--surface-2);border:1px solid var(--rule);border-radius:5px;padding:10px}
+pre.cfg .ln{display:block;cursor:default;padding:0 4px;margin:0 -4px;border-radius:3px}
+pre.cfg .ln[data-id]{cursor:pointer}
+pre.cfg .ln[data-id]:hover{background:var(--accent-soft)}
+pre.cfg .c{color:var(--muted)} pre.cfg .s{color:var(--accent);font-weight:500} pre.cfg .k{color:var(--sys2)} pre.cfg .key{color:var(--sys1)}
+
+.chk-item{display:flex;gap:8px;padding:7px 8px;border-radius:5px;cursor:pointer;align-items:flex-start}
+.chk-item:hover{background:var(--surface-2)}
+.sev{font-family:var(--f-label);font-size:10px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;padding:1px 5px;border-radius:3px;flex:none;margin-top:1px;color:#fff}
+.sev.error{background:var(--err)} .sev.warn{background:var(--warn)} .sev.info{background:var(--info)}
+.chk-item .who{font-family:var(--f-mono);font-size:11px;color:var(--muted)}
+.allgood{color:var(--sys1);font-weight:500;padding:8px}
+
+.trig{border:1px solid var(--rule);border-radius:6px;padding:10px;margin-bottom:10px;background:var(--surface-2)}
+.trow{display:flex;gap:6px;align-items:center;margin-bottom:6px}
+.trow select{flex:1;min-width:0;height:28px;border:1px solid var(--rule);border-radius:4px;background:var(--surface);padding:0 6px}
+.trow .lbl{font-family:var(--f-label);font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);width:44px;flex:none}
+.x{border:0;background:none;color:var(--muted);cursor:pointer;width:26px;height:26px;border-radius:4px;flex:none}
+.x:hover{color:var(--err);background:var(--surface)}
+
+.toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:8px 14px;border-radius:6px;font-size:12.5px;opacity:0;pointer-events:none;transition:opacity .2s;max-width:calc(100% - 32px);z-index:50}
+.toast.show{opacity:1}
+.modal{position:fixed;inset:0;background:rgba(10,14,20,.45);display:flex;align-items:center;justify-content:center;z-index:40;padding:16px}
+.dlg{background:var(--surface);border:1px solid var(--rule);border-radius:8px;width:min(720px,100%);max-height:100%;display:flex;flex-direction:column;gap:10px;padding:16px}
+.dlg h2{margin:0;font-family:var(--f-label);font-size:16px}
+.dlg p{margin:0;color:var(--muted);font-size:12px}
+.dlg textarea{height:320px;padding:8px;font-family:var(--f-mono);font-size:11.5px;resize:vertical;white-space:pre}
+.dlg .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.dlg .row .grow{flex:1}
+
+@media (max-width:1100px){.work{grid-template-columns:130px minmax(0,1fr) 300px}}
+@media (max-width:860px){
+  html,body{height:auto}
+  #app{height:auto}
+  .work{grid-template-columns:minmax(0,1fr);grid-template-rows:auto 64vh auto}
+  .palette{flex-direction:row;overflow-x:auto;padding-bottom:2px}
+  .palette h2,.pal-note{display:none}
+  .pal{width:auto;flex:none}
+  .pal small{display:none}
+  .panel{min-height:420px}
+  .hint-bar{display:none}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+
+<div id="app">
+  <header class="top">
+    <div class="brand">
+      <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2"><circle cx="16" cy="16" r="11"/><path d="M16 5l-5 8h10z" fill="currentColor" stroke="none"/><path d="M2 16h3M27 16h3"/></svg>
+      <div>
+        <h1>EX1 Hydraulics Builder</h1>
+        <p>Node editor for <code>[HYDRAULICS_SYSTEM_EX1]</code> in systems.cfg · MSFS 2024</p>
+      </div>
+    </div>
+    <div class="tools">
+      <select class="btn" id="sample" aria-label="Load an example">
+        <option value="">Load example…</option>
+        <option value="airliner">Twin airliner · A/B + PTU</option>
+        <option value="fighter">Twin-engine fighter · PC1/PC2/Utility</option>
+        <option value="light">Light twin · single electric pump</option>
+        <option value="blank">Blank canvas</option>
+      </select>
+      <button class="btn" id="btnImport" title="Paste or open a systems.cfg"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v12M7 10l5 5 5-5M4 20h16"/></svg>Import</button>
+      <button class="btn" id="btnArrange" title="Lay the graph out automatically"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="6" height="6"/><rect x="15" y="4" width="6" height="6"/><rect x="15" y="14" width="6" height="6"/><path d="M9 7h6M12 7v10h3"/></svg>Arrange</button>
+      <span class="sep"></span>
+      <button class="btn" id="btnUndo" title="Undo (Ctrl+Z)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 14L4 9l5-5"/><path d="M4 9h11a5 5 0 010 10h-3"/></svg></button>
+      <button class="btn" id="btnRedo" title="Redo (Ctrl+Y)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 14l5-5-5-5"/><path d="M20 9H9a5 5 0 000 10h3"/></svg></button>
+      <span class="sep"></span>
+      <button class="btn primary" id="btnCopy"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 00-1-1H5a1 1 0 00-1 1v10a1 1 0 001 1h3"/></svg>Copy cfg</button>
+    </div>
+  </header>
+
+  <main class="work">
+    <aside class="palette" id="palette" aria-label="Components">
+      <h2>Components</h2>
+    </aside>
+
+    <section class="canvas" id="canvas" tabindex="0" aria-label="Hydraulic schematic">
+      <div id="world"><svg id="wires"></svg><div id="nodes"></div></div>
+      <div class="hint-bar">Drag port → port to connect · component → component makes a Line · <kbd>Shift</kbd>+drag to box-select · <kbd>Del</kbd> removes</div>
+      <div class="hud">
+        <button class="btn" id="zOut" aria-label="Zoom out">−</button>
+        <span class="z" id="zLbl">100%</span>
+        <button class="btn" id="zIn" aria-label="Zoom in">+</button>
+        <button class="btn" id="zFit">Fit</button>
+      </div>
+    </section>
+
+    <aside class="panel">
+      <div class="tabs" role="tablist">
+        <button class="tab" role="tab" data-tab="inspect" aria-selected="true">Inspect</button>
+        <button class="tab" role="tab" data-tab="cfg" aria-selected="false">systems.cfg</button>
+        <button class="tab" role="tab" data-tab="checks" aria-selected="false">Checks<span class="cnt" id="chkCnt">0</span></button>
+        <button class="tab" role="tab" data-tab="triggers" aria-selected="false">Triggers<span class="cnt" id="trgCnt">0</span></button>
+      </div>
+      <div class="pane" id="p-inspect"></div>
+      <div class="pane" id="p-cfg" hidden>
+        <div class="out-bar">
+          <label class="chk"><input type="checkbox" id="optElec" checked> [ELECTRICAL] circuit stubs</label>
+          <button class="btn" id="btnCopy2">Copy</button>
+          <button class="btn" id="btnJson" title="Copy the whole project, with layout, as JSON">Copy project JSON</button>
+        </div>
+        <pre class="cfg" id="cfgOut"></pre>
+      </div>
+      <div class="pane" id="p-checks" hidden></div>
+      <div class="pane" id="p-triggers" hidden></div>
+    </aside>
+  </main>
+</div>
+
+<div class="modal" id="modal" hidden>
+  <div class="dlg" role="dialog" aria-labelledby="dlgT">
+    <h2 id="dlgT">Import</h2>
+    <p>Paste a <code>systems.cfg</code> (only the <code>[HYDRAULICS_SYSTEM_EX1]</code> section is read) or a project JSON copied from this tool. This replaces the current graph; Undo brings it back.</p>
+    <textarea id="impText" spellcheck="false" placeholder="[HYDRAULICS_SYSTEM_EX1]&#10;Version = 2&#10;Reservoir.1 = Name:Tank #MaxCapacity:10&#10;…"></textarea>
+    <div class="row">
+      <label class="btn" for="impFile">Open file…</label>
+      <input type="file" id="impFile" accept=".cfg,.txt,.json,text/plain,application/json" hidden>
+      <span class="grow"></span>
+      <button class="btn" id="impCancel">Cancel</button>
+      <button class="btn primary" id="impGo">Import</button>
+    </div>
+  </div>
+</div>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+(() => {
+'use strict';
+/* ---------------- definitions ---------------- */
+const ICON = {
+  reservoir:'<path d="M4 5v14h16V5"/><path d="M4 11h16" stroke-dasharray="2 2"/>',
+  pump:'<circle cx="12" cy="12" r="8"/><path d="M12 4.5l-3.6 5.4h7.2z" fill="currentColor" stroke="none"/>',
+  ptu:'<circle cx="7" cy="12" r="5"/><circle cx="17" cy="12" r="5"/><path d="M7 7.5l-2.2 3.2h4.4zM17 16.5l-2.2-3.2h4.4z" fill="currentColor" stroke="none"/><path d="M12 12h0"/>',
+  actuator:'<rect x="2.5" y="8" width="12" height="8"/><path d="M8.5 8v8M8.5 12h13"/>',
+  junction:'<path d="M3 12h18M12 4v16"/><circle cx="12" cy="12" r="2.6" fill="currentColor"/>',
+  line:'<path d="M3 12h17"/><path d="M15 7.5l5 4.5-5 4.5"/>',
+  valve:'<rect x="5" y="5" width="14" height="14"/><path d="M8 16L16 8"/><path d="M12.5 8H16v3.5"/>',
+  accumulator:'<rect x="7" y="3" width="10" height="18" rx="5"/><path d="M7 11h10"/><path d="M12 21v2"/>',
+};
+const svgI = t => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round">${ICON[t]}</svg>`;
+
+const T = {
+  reservoir:{label:'Reservoir', key:'Reservoir', base:'Tank', blurb:'Fluid store'},
+  pump:{label:'Pump', key:'Pump', base:'Pump', blurb:'Engine · electric · APU'},
+  ptu:{label:'PTU', key:'PTU', base:'PTU', blurb:'Power transfer unit'},
+  actuator:{label:'Actuator', key:'Actuator', base:'Actuator', blurb:'Gear, brakes, surfaces'},
+  junction:{label:'Junction', key:'Junction', base:'Junction', blurb:'Join or split lines'},
+  line:{label:'Line', key:'Line', base:'Line', blurb:'Connects components'},
+  valve:{label:'Valve', key:'Valve', base:'Valve', blurb:'Attaches to a line'},
+  accumulator:{label:'Accumulator', key:'Accumulator', base:'Accumulator', blurb:'Attaches to a line'},
+};
+const PAL_ORDER = ['reservoir','pump','ptu','junction','line','valve','accumulator','actuator'];
+const EXPORT_ORDER = ['reservoir','valve','pump','ptu','accumulator','actuator','junction','line'];
+const PUMP_TYPES = ['EngineDriven','Electric','APUDriven','Manual'];
+const VALVE_TYPES = ['ShutOff','PressureRelief','PressureReducer','Priority','Differential'];
+const ACT_TYPES = ['LandingGear','Brakes','Rudder','Elevator','LeftAilerons','RightAilerons','Flaps','Spoilers','ThrustReverser','Hoist','TailRotorPitch','CyclicLeftRoll','CyclicRightRoll','CyclicPitch','CyclicMixed','Rotor','Collective','LaunchBar','AntiSkid','TailHook','LiquidDroppingDoor','Custom'];
+const PTU_PORTS = ['MotorInput','MotorOutput','MotorRelief','PumpInput','PumpOutput','PumpRelief'];
+
+const WAT = ['WearAndTearCollision','text',{label:'WearAndTearCollision',hint:'Damage profiles from [COLLISION_DAMAGE] in flight_model.cfg, comma separated.'}];
+const EXTRA = ['Extra','text',{label:'Additional keys',hint:'Appended as written, e.g. #MyKey:1. Unknown keys from an import land here.'}];
+const NAME = ['Name','text',{req:1,hint:'The only stable reference: lines, triggers, SimVars and the FLT file use it.'}];
+const F = {
+  reservoir:[NAME,['MaxCapacity','num',{req:1,unit:'litres',hint:'Fill level is set per flight in the FLT file as Reservoir[Name].'}],WAT,EXTRA],
+  pump:[NAME,['Type','select',{options:PUMP_TYPES,hint:'Manual runs one iteration per trigger. Only one APUDriven pump per aircraft.'}],
+    ['NormalPressure','num',{req:1,unit:'psi',hint:'Pressure the pump builds.'}],
+    ['NominalDisplacement','num',{req:1,unit:'ml/s',hint:'Higher reaches pressure faster and feeds more actuators at once.'}],
+    ['LiquidCapacity','num',{unit:'ml',hint:'Defaults to NominalDisplacement.'}],
+    ['Index','num',{req:1,show:p=>p.Type==='EngineDriven',hint:'Engine number, starting at 1.'}],
+    ['Circuit','text',{show:p=>p.Type==='Electric',hint:'Name of a CIRCUIT_HYDRAULIC_PUMP circuit in [ELECTRICAL]. One circuit per pump.'}],
+    ['CircuitIndex','num',{show:p=>p.Type==='Electric'&&!p.Circuit,hint:'Legacy, MSFS 2020-style. Leave empty when Circuit is set.'}],
+    ['Mode','select',{options:['Default','Auto'],show:p=>p.Type==='Electric',hint:'Auto switches the pump on and off to hold pressure.'}],
+    ['PressureThresholdPct','num',{unit:'0–1',show:p=>p.Type==='Electric'&&p.Mode==='Auto',hint:'Fraction of NormalPressure below which an Auto pump starts. Default 0.9.'}],
+    WAT,EXTRA],
+  ptu:[NAME,['NormalPressure','num',{req:1,unit:'psi',hint:'Pump-side pressure, and the motor pressure needed for full speed.'}],
+    ['NominalDisplacement','num',{req:1,unit:'ml/s'}],
+    ['Reversible','bool',{on:'Reversible',hint:'Either side can drive the other. Requires MotorOutput to be connected.'}],WAT,EXTRA],
+  actuator:[NAME,['Type','combo',{req:1,options:ACT_TYPES,hint:'Spellings follow the SDK examples. Check rarer types against the docs.'}],
+    ['MinimalPressure','num',{req:1,unit:'psi',hint:'Pressure for 100% speed. Half the pressure gives half the speed.'}],
+    ['LiquidConsumption','num',{unit:'ml',hint:'Fluid used per movement. Replaces the legacy FluidVolume key.'}],
+    ['LiquidCapacity','num',{unit:'ml',hint:'Defaults to LiquidConsumption.'}],
+    ['DropPressure','num',{unit:'psi',hint:'Integrity is 0% below this. Default 10% of MinimalPressure (Version 2 and later).'}],
+    ['Redundancy','num',{hint:'Number of copies, each fed on its own as Name_1, Name_2… Adds one input port per copy.'}],
+    ['AssistancePct','num',{unit:'0–1',hint:'0.8 means movement continues at 20% speed if this actuator fails.'}],
+    ['MasterCylinder','bool',{on:'Master cylinder',hint:'For brakes: pressure follows pedal force instead of pump pressure.'}],
+    ['Index','num',{hint:'Documented as not currently used.'}],WAT,EXTRA],
+  junction:[NAME,WAT,EXTRA],
+  line:[NAME,['NonReturn','bool',{on:'Non-return',hint:'Fluid flows only from inputs to outputs.'}],WAT,
+    ['extraIn','text',{label:'Extra inputs (raw)',hint:'Comma-separated references kept from an import that did not match a node.'}],
+    ['extraOut','text',{label:'Extra outputs (raw)'}],EXTRA],
+  valve:[NAME,['Type','select',{options:VALVE_TYPES,hint:'ShutOff closes the line · PressureRelief opens above the threshold · PressureReducer limits output pressure · Priority closes below the threshold · Differential holds an input/output difference.'}],
+    ['PressureThreshold','num',{unit:'psi',show:p=>p.Type!=='ShutOff',hint:'Used by PressureRelief, PressureReducer and Priority.'}],
+    ['Circuit','text',{hint:'Name of a CIRCUIT_HYDRAULIC_VALVE circuit in [ELECTRICAL].'}],
+    ['CircuitIndex','num',{show:p=>!p.Circuit,hint:'Legacy. Leave empty when Circuit is set.'}],
+    ['RestPosition','num',{show:p=>p.Type==='ShutOff',hint:'Position when unpowered: 0 closed, 1 open, -1 holds its current position. Default 0.'}],WAT,EXTRA],
+  accumulator:[NAME,['NormalPressure','num',{req:1,unit:'psi',hint:'Pressure at which it holds its full capacity.'}],
+    ['InitialPressure','num',{req:1,unit:'psi',hint:'Gas pre-charge. Stores nothing while line pressure is below this.'}],
+    ['Capacity','num',{req:1,hint:'The SDK page gives litres in the syntax and ml in the text; its examples use ml-sized values (500, 800).'}],WAT,EXTRA],
+};
+const NEWDEF = {
+  reservoir:{MaxCapacity:10},
+  pump:{Type:'EngineDriven',NormalPressure:3000,NominalDisplacement:2400,Index:1,Mode:'Default'},
+  ptu:{NormalPressure:3000,NominalDisplacement:1200,Reversible:false},
+  actuator:{Type:'LandingGear',MinimalPressure:2900,LiquidConsumption:400,Redundancy:1,MasterCylinder:false},
+  junction:{}, line:{NonReturn:false},
+  valve:{Type:'ShutOff'},
+  accumulator:{NormalPressure:3000,InitialPressure:1000,Capacity:800},
+};
+const SIMVARS = {
+  reservoir:['HYDRAULIC RESERVOIR PERCENT','HYDRAULIC RESERVOIR PRESSURE','HYDRAULIC RESERVOIR QUANTITY'],
+  pump:['HYDRAULIC PUMP ACTIVE','HYDRAULIC PUMP PRESSURE','K:HYDRAULIC_SWITCH_TOGGLE'],
+  ptu:['HYDRAULIC PTU ACTIVE','HYDRAULIC PTU DIRECTION','HYDRAULIC PTU PRESSURE'],
+  actuator:['HYDRAULIC ACTUATOR ACTIVE','HYDRAULIC ACTUATOR PCT INTEGRITY','HYDRAULIC ACTUATOR PRESSURE','K:HYDRAULIC_ACTUATOR_ACTIVE_ON / _OFF / _SET / _TOGGLE'],
+  junction:['HYDRAULIC COMPONENT PRESSURE','HYDRAULIC COMPONENT LIQUID QUANTITY'],
+  line:['HYDRAULIC LINE INPUT SIDE PRESSURE','HYDRAULIC LINE OUTPUT SIDE PRESSURE','HYDRAULIC LINE INPUT/OUTPUT SIDE LIQUID QUANTITY'],
+  valve:['HYDRAULIC VALVE ACTIVE','HYDRAULIC VALVE TARGET POS','K:HYDRAULIC_VALVE_OPEN / _CLOSE / _SET / _TOGGLE'],
+  accumulator:['HYDRAULIC ACCUMULATOR PRESSURE','HYDRAULIC ACCUMULATOR QUANTITY'],
+};
+const EFFECTS = {StartPump:'pump',ShutdownPump:'pump',OpenValve:'valve',CloseValve:'valve'};
+const SYS = ['var(--sys1)','var(--sys2)','var(--sys3)','var(--sys4)','var(--sys5)','var(--sys6)'];
+const SYSN = ['green','blue','amber','magenta','teal','orange'];
+
+/* ---------------- state ---------------- */
+let S = blankState();
+let sel = new Set(), selEdge = null;
+let view = {x:40,y:40,k:1};
+let hist = [], fut = [], cur = '';
+let sysInfo = null;
+let nodeEls = {};
+const LS = 'ex1-hydraulics-builder/v1';
+function blankState(){ return {version:'2', nodes:[], edges:[], triggers:[], opts:{elec:true}}; }
+
+const $ = s => document.querySelector(s);
+const canvas = $('#canvas'), world = $('#world'), nodesEl = $('#nodes'), wiresEl = $('#wires');
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const nid = () => 'n' + Math.random().toString(36).slice(2,9);
+const byId = id => S.nodes.find(n => n.id === id);
+const has = v => v !== '' && v != null && v !== false;
+const isNum = v => has(v) && !isNaN(+v);
+
+function blankProps(type){ const p={}; F[type].forEach(([k,kind])=>p[k]= kind==='bool'?false:''); return p; }
+function newProps(type){ return Object.assign(blankProps(type), NEWDEF[type]); }
+function uniqueName(base, exceptId){
+  const taken = new Set(S.nodes.filter(n=>n.id!==exceptId).map(n=>n.props.Name));
+  if(!taken.has(base)) return base;
+  const stem = base.replace(/\d+$/,''); let i=2;
+  while(taken.has(stem+i)) i++;
+  return stem+i;
+}
+
+/* ---------------- ports ---------------- */
+const redund = n => Math.max(1, Math.min(12, parseInt(n.props.Redundancy) || 1));
+function ports(n){
+  switch(n.type){
+    case 'reservoir': return {in:[['ret','Return']], out:[['sup','Supply']]};
+    case 'pump': return {in:[['in','Suction']], out:[['out','Pressure'],['relief','Relief']]};
+    case 'ptu': return {in:[['MotorInput','Motor in'],['PumpInput','Pump in']], out:[['MotorOutput','Motor out'],['MotorRelief','Motor relief'],['PumpOutput','Pump out'],['PumpRelief','Pump relief']]};
+    case 'actuator': { const r=redund(n), ins=[]; for(let k=1;k<=r;k++) ins.push(['in'+k, r>1?'Copy '+k:'Supply']); return {in:ins, out:[['ret','Return']]}; }
+    case 'junction': return {in:[['in','In']], out:[['out','Out']]};
+    case 'line': return {in:[['in','']], out:[['out','']], feat:[['feat','']]};
+    default: return {feat:[['feat','']]};
+  }
+}
+function isRetPort(n, p){
+  if(n.type==='pump') return p==='relief';
+  if(n.type==='actuator') return p==='ret';
+  if(n.type==='ptu') return p==='MotorRelief' || p==='PumpRelief' || (p==='MotorOutput' && !n.props.Reversible);
+  if(n.type==='reservoir') return p==='ret';
+  return false;
+}
+function ref(n, p){
+  const N = n.props.Name;
+  switch(n.type){
+    case 'pump': return p==='relief' ? N+'.Relief' : N;
+    case 'ptu': return N+'.'+p;
+    case 'actuator': if(p.startsWith('in')){ return redund(n)>1 ? N+'_'+p.slice(2) : N; } return N;
+    default: return N;
+  }
+}
+function groupOf(n, p){ return n.type==='ptu' ? n.id + (p.startsWith('Motor')?':M':':P') : n.id; }
+
+/* systems = connected groups, coloured by their first reservoir */
+function computeSystems(){
+  const par = {};
+  const find = a => { while(par[a]!==a){ par[a]=par[par[a]]; a=par[a]; } return a; };
+  const add = a => { if(!(a in par)) par[a]=a; };
+  const uni = (a,b) => { add(a); add(b); const ra=find(a), rb=find(b); if(ra!==rb) par[rb]=ra; };
+  S.nodes.forEach(n => { if(n.type==='ptu'){ add(n.id+':M'); add(n.id+':P'); } else add(n.id); });
+  S.edges.forEach(e => { const A=byId(e.a.n), B=byId(e.b.n); if(A&&B) uni(groupOf(A,e.a.p), groupOf(B,e.b.p)); });
+  const color = {}, systems = []; let i=0;
+  S.nodes.filter(n=>n.type==='reservoir').forEach(r => {
+    const root = find(r.id);
+    if(!(root in color)){ color[root]=i; systems.push({root, idx:i, reservoirs:[r.props.Name], members:0}); i++; }
+    else systems.find(s=>s.root===root)?.reservoirs.push(r.props.Name);
+  });
+  const members = {};
+  Object.keys(par).forEach(g => { const r=find(g); members[r]=(members[r]||0)+1; });
+  systems.forEach(s => s.members = members[s.root]||0);
+  const col = g => { const r=find(g); return r in color ? SYS[color[r] % SYS.length] : 'var(--sysx)'; };
+  const rootOf = g => find(g);
+  sysInfo = {col, rootOf, systems, color};
+  return sysInfo;
+}
+function lineIsReturn(line){
+  return S.edges.some(e => (e.b.n===line.id && e.b.p==='in' && byId(e.a.n) && isRetPort(byId(e.a.n), e.a.p)) ||
+                           (e.a.n===line.id && e.a.p==='out' && byId(e.b.n)?.type==='reservoir'));
+}
+
+/* ---------------- rendering ---------------- */
+function nodeColor(n){ return sysInfo.col(groupOf(n, n.type==='ptu'?'Motor':'x')); }
+function summary(n){
+  const p=n.props, u=(v,s)=>has(v)?v+s:'';
+  switch(n.type){
+    case 'reservoir': return `${u(p.MaxCapacity,' L')}`;
+    case 'pump': {
+      const via = p.Type==='EngineDriven'? 'ENG '+(p.Index||'?') : p.Type==='Electric' ? (p.Circuit||'no circuit')+(p.Mode==='Auto'?' · AUTO':'') : p.Type;
+      return [u(p.NormalPressure,' psi'), u(p.NominalDisplacement,' ml/s'), via].filter(Boolean).join(' · ');
+    }
+    case 'ptu': return [u(p.NormalPressure,' psi'), u(p.NominalDisplacement,' ml/s'), p.Reversible?'REV':''].filter(Boolean).join(' · ');
+    case 'actuator': return [p.Type, p.MasterCylinder?'master cyl':u(p.MinimalPressure,' psi'), u(p.LiquidConsumption,' ml')].filter(Boolean).join(' · ');
+    case 'valve': return [p.Type, p.Type!=='ShutOff'?u(p.PressureThreshold,' psi'):'', p.Circuit].filter(Boolean).join(' · ');
+    case 'accumulator': return `${p.InitialPressure||'?'}→${p.NormalPressure||'?'} psi · ${p.Capacity||'?'}`;
+    default: return '';
+  }
+}
+function connectedSet(){
+  const s = new Set();
+  S.edges.forEach(e => { s.add(e.a.n+'|'+e.a.p); s.add(e.b.n+'|'+e.b.p); });
+  return s;
+}
+function portHTML(n, [id,label], dir, conn, extraCls=''){
+  const ret = isRetPort(n,id) ? ' ret' : '';
+  const on = conn.has(n.id+'|'+id) ? ' on' : '';
+  return `<div class="port${ret}${on} ${extraCls}" data-port="${id}" data-dir="${dir}" title="${esc(dir==='feat'?'Attach valve / accumulator':ref(n,id))}"><i class="dot"></i>${label?`<span>${esc(label)}</span>`:''}</div>`;
+}
+function nodeHTML(n, conn){
+  const P = ports(n), p = n.props, c = nodeColor(n);
+  const c2 = n.type==='ptu' ? sysInfo.col(n.id+':P') : c;
+  const st = `transform:translate(${n.x}px,${n.y}px);--c:${c};--c2:${c2}`;
+  const cls = `node k-${n.type}${sel.has(n.id)?' sel':''}`;
+  if(n.type==='line'){
+    const flags = (p.NonReturn?'<span class="flag">NR</span>':'');
+    return `<div class="${cls}" data-id="${n.id}" style="${st}">${portHTML(n,P.in[0],'in',conn,'p-in')}${portHTML(n,P.feat[0],'feat',conn,'p-feat')}<span class="kind">LINE</span><span class="nm">${esc(p.Name)}</span>${flags}${portHTML(n,P.out[0],'out',conn,'p-out')}</div>`;
+  }
+  const head = `<div class="nh">${svgI(n.type)}<span class="kind">${n.type==='pump'&&p.Type?esc(p.Type.replace('Driven','')):T[n.type].label}</span><span class="nm">${esc(p.Name)}</span></div>`;
+  if(n.type==='valve' || n.type==='accumulator'){
+    return `<div class="${cls}" data-id="${n.id}" style="${st}">${head}<div class="ns">${esc(summary(n))}</div>${portHTML(n,P.feat[0],'feat',conn,'p-feat')}</div>`;
+  }
+  const ins = (P.in||[]).map(x=>portHTML(n,x,'in',conn)).join('');
+  const outs = (P.out||[]).map(x=>portHTML(n,x,'out',conn)).join('');
+  const sm = summary(n);
+  return `<div class="${cls}" data-id="${n.id}" style="${st}">${head}<div class="np"><div class="col in">${ins}</div><div class="col out">${outs}</div></div>${sm?`<div class="ns">${esc(sm)}</div>`:''}</div>`;
+}
+function renderNodes(){
+  computeSystems();
+  const conn = connectedSet();
+  nodesEl.innerHTML = S.nodes.map(n=>nodeHTML(n,conn)).join('');
+  nodeEls = {};
+  nodesEl.querySelectorAll('.node').forEach(el => nodeEls[el.dataset.id] = el);
+  drawWires();
+}
+function portPos(nId, pId){
+  const el = nodeEls[nId]; if(!el) return null;
+  const d = el.querySelector(`.port[data-port="${pId}"] .dot`); if(!d) return null;
+  const r = d.getBoundingClientRect(), c = canvas.getBoundingClientRect();
+  return {x:(r.left + r.width/2 - c.left - view.x)/view.k, y:(r.top + r.height/2 - c.top - view.y)/view.k};
+}
+function pathD(a, b, feat){
+  if(feat){ const dy = Math.max(30, Math.abs(b.y-a.y)/2); return `M${a.x},${a.y} C${a.x},${a.y+dy} ${b.x},${b.y-dy} ${b.x},${b.y}`; }
+  const dx = Math.max(40, Math.abs(b.x-a.x)/2);
+  return `M${a.x},${a.y} C${a.x+dx},${a.y} ${b.x-dx},${b.y} ${b.x},${b.y}`;
+}
+let tempWire = '';
+function drawWires(){
+  const retLines = new Set(S.nodes.filter(n=>n.type==='line' && lineIsReturn(n)).map(n=>n.id));
+  let h = '';
+  for(const e of S.edges){
+    const A = byId(e.a.n), B = byId(e.b.n); if(!A||!B) continue;
+    const pa = portPos(e.a.n, e.a.p), pb = portPos(e.b.n, e.b.p); if(!pa||!pb) continue;
+    const feat = e.a.p==='feat';
+    const ret = !feat && (isRetPort(A,e.a.p) || isRetPort(B,e.b.p) || retLines.has(A.id) || retLines.has(B.id));
+    const col = sysInfo.col(groupOf(A.type==='line'?B:A, A.type==='line'?e.b.p:e.a.p));
+    const d = pathD(pa,pb,feat);
+    h += `<path class="w${ret?' ret':''}${feat?' feat':''}${selEdge===e.id?' sel':''}" d="${d}" style="stroke:${col}"/><path class="hit" data-e="${e.id}" d="${d}"/>`;
+  }
+  wiresEl.innerHTML = h + tempWire;
+}
+function applyView(){
+  world.style.transform = `translate(${view.x}px,${view.y}px) scale(${view.k})`;
+  const g = 24*view.k;
+  canvas.style.backgroundSize = `${g}px ${g}px`;
+  canvas.style.backgroundPosition = `${view.x}px ${view.y}px`;
+  $('#zLbl').textContent = Math.round(view.k*100)+'%';
+}
+
+/* ---------------- edges ---------------- */
+function addEdge(a, b){
+  if(S.edges.some(e => e.a.n===a.n && e.a.p===a.p && e.b.n===b.n && e.b.p===b.p)) return false;
+  S.edges.push({id:'e'+Math.random().toString(36).slice(2,9), a:{n:a.n,p:a.p}, b:{n:b.n,p:b.p}});
+  return true;
+}
+function connect(s, t){
+  // s,t: {n,p,dir}
+  if(s.n===t.n) return;
+  if(s.dir==='feat' || t.dir==='feat'){
+    if(s.dir!=='feat' || t.dir!=='feat') return toast('Valves and accumulators attach to the socket on top of a Line.');
+    let [A,B] = [byId(s.n), byId(t.n)];
+    let [x,y] = [s,t];
+    if(A.type==='line'){ [A,B]=[B,A]; [x,y]=[y,x]; }
+    if(B.type!=='line' || A.type==='line') return toast('Attach valves and accumulators to a Line.');
+    if(A.type==='accumulator'){
+      const old = S.edges.find(e => e.b.n===B.id && e.b.p==='feat' && byId(e.a.n)?.type==='accumulator');
+      if(old && old.a.n!==A.id){ S.edges = S.edges.filter(e=>e!==old); toast(`Replaced ${byId(old.a.n).props.Name}: a line holds one accumulator.`); }
+    }
+    addEdge({n:A.id,p:'feat'},{n:B.id,p:'feat'});
+    return commitRender();
+  }
+  if(s.dir===t.dir) return toast(s.dir==='in' ? 'Connect an output (right side) to an input (left side).' : 'Connect an output (right side) to an input (left side).');
+  const [o,i] = s.dir==='out' ? [s,t] : [t,s];
+  const A = byId(o.n), B = byId(i.n);
+  if(A.type==='line' && B.type==='line') return toast('Lines cannot feed lines directly. Put a Junction between them.');
+  if(A.type!=='line' && B.type!=='line'){
+    const pa = portPos(o.n,o.p), pb = portPos(i.n,i.p);
+    const L = makeNode('line', (pa.x+pb.x)/2 - 60, (pa.y+pb.y)/2 - 14);
+    L.props.Name = uniqueName(`${A.props.Name}To${B.props.Name}`.replace(/[^A-Za-z0-9_]/g,''));
+    addEdge({n:A.id,p:o.p},{n:L.id,p:'in'});
+    addEdge({n:L.id,p:'out'},{n:B.id,p:i.p});
+    sel = new Set([L.id]);
+    return commitRender();
+  }
+  addEdge({n:o.n,p:o.p},{n:i.n,p:i.p});
+  commitRender();
+}
+function makeNode(type, x, y){
+  const n = {id:nid(), type, x:Math.round(x), y:Math.round(y), props:newProps(type)};
+  n.props.Name = uniqueName(T[type].base + '1');
+  S.nodes.push(n);
+  return n;
+}
+function deleteSelection(){
+  if(selEdge){ S.edges = S.edges.filter(e=>e.id!==selEdge); selEdge=null; return commitRender(); }
+  if(!sel.size) return;
+  S.nodes = S.nodes.filter(n=>!sel.has(n.id));
+  S.edges = S.edges.filter(e=>!sel.has(e.a.n) && !sel.has(e.b.n));
+  S.triggers.forEach(t => t.effects = t.effects.filter(f => !sel.has(f.target)));
+  sel.clear();
+  commitRender();
+}
+function duplicateSelection(){
+  if(!sel.size) return;
+  const map = {};
+  [...sel].map(byId).filter(Boolean).forEach(n => {
+    const c = JSON.parse(JSON.stringify(n)); c.id = nid(); c.x += 40; c.y += 40;
+    S.nodes.push(c); c.props.Name = uniqueName(n.props.Name, c.id); map[n.id]=c.id;
+  });
+  S.edges.filter(e=>map[e.a.n]&&map[e.b.n]).forEach(e => addEdge({n:map[e.a.n],p:e.a.p},{n:map[e.b.n],p:e.b.p}));
+  sel = new Set(Object.values(map));
+  commitRender();
+}
+function pruneRedundancy(n){
+  const r = redund(n);
+  S.edges = S.edges.filter(e => !(e.b.n===n.id && /^in\d+$/.test(e.b.p) && +e.b.p.slice(2) > r));
+}
+
+/* ---------------- history ---------------- */
+function snapshot(){ return JSON.stringify(S); }
+function commit(){
+  const s = snapshot(); if(s===cur) return;
+  hist.push(cur); if(hist.length>200) hist.shift(); fut=[]; cur=s; save(); updUndo();
+}
+function commitRender(){ commit(); renderAll(); }
+function undo(){ if(!hist.length) return; fut.push(cur); cur=hist.pop(); S=JSON.parse(cur); cleanSel(); renderAll(); save(); updUndo(); }
+function redo(){ if(!fut.length) return; hist.push(cur); cur=fut.pop(); S=JSON.parse(cur); cleanSel(); renderAll(); save(); updUndo(); }
+function cleanSel(){ sel = new Set([...sel].filter(byId)); if(selEdge && !S.edges.some(e=>e.id===selEdge)) selEdge=null; }
+function updUndo(){ $('#btnUndo').disabled=!hist.length; $('#btnRedo').disabled=!fut.length; }
+function save(){ try{ localStorage.setItem(LS, cur); }catch(e){} }
+
+/* ---------------- export ---------------- */
+function lineRefs(L){
+  const yOf = id => byId(id)?.y ?? 0;
+  const ins = S.edges.filter(e=>e.b.n===L.id && e.b.p==='in').sort((a,b)=>yOf(a.a.n)-yOf(b.a.n)).map(e=>ref(byId(e.a.n),e.a.p));
+  const outs = S.edges.filter(e=>e.a.n===L.id && e.a.p==='out').sort((a,b)=>yOf(a.b.n)-yOf(b.b.n)).map(e=>ref(byId(e.b.n),e.b.p));
+  const split = s => String(s||'').split(',').map(x=>x.trim()).filter(Boolean);
+  const feats = S.edges.filter(e=>e.b.n===L.id && e.b.p==='feat').map(e=>byId(e.a.n)).filter(Boolean);
+  return {ins:[...ins,...split(L.props.extraIn)], outs:[...outs,...split(L.props.extraOut)],
+          acc:feats.filter(n=>n.type==='accumulator'), valves:feats.filter(n=>n.type==='valve').sort((a,b)=>a.x-b.x)};
+}
+function fmtNode(n){
+  const p = n.props, parts = ['Name:'+p.Name];
+  if(n.type==='line'){
+    const r = lineRefs(n);
+    parts.push('Inputs:'+r.ins.join(','), 'Outputs:'+r.outs.join(','));
+    if(r.acc.length) parts.push('Accumulator:'+r.acc[0].props.Name);
+    if(r.valves.length) parts.push('Valves:'+r.valves.map(v=>v.props.Name).join(','));
+    if(p.NonReturn) parts.push('NonReturn');
+    if(has(p.WearAndTearCollision)) parts.push('WearAndTearCollision:'+p.WearAndTearCollision);
+  } else {
+    for(const [k,kind,o={}] of F[n.type]){
+      if(k==='Name'||k==='Extra') continue;
+      if(o.show && !o.show(p)) continue;
+      const v = p[k];
+      if(kind==='bool'){ if(v) parts.push(k+':'+(k==='Reversible'?'Yes':'True')); continue; }
+      if(!has(v)) continue;
+      if(k==='Mode' && v!=='Auto') continue;
+      if(k==='Redundancy' && redund(n)<=1) continue;
+      parts.push(k+':'+String(v).trim());
+    }
+  }
+  let s = parts.join(' #');
+  const ex = String(p.Extra||'').trim();
+  if(ex) s += ' ' + (ex.startsWith('#') ? ex : '#'+ex);
+  return s;
+}
+function buildCfg(){
+  const L = [], ids = [];
+  const push = (s,id) => { L.push(s); ids.push(id||null); };
+  push('[HYDRAULICS_SYSTEM_EX1]');
+  push('Version = '+S.version);
+  const plural = {reservoir:'Reservoirs',valve:'Valves (line features)',pump:'Pumps',ptu:'Power transfer units',accumulator:'Accumulators (line features)',actuator:'Actuators',junction:'Junctions',line:'Lines'};
+  for(const t of EXPORT_ORDER){
+    const list = S.nodes.filter(n=>n.type===t); if(!list.length) continue;
+    push(''); push('; '+plural[t]);
+    list.forEach((n,i) => push(`${T[t].key}.${i+1} = ${fmtNode(n)}`, n.id));
+  }
+  const trig = S.triggers.filter(t=>t.effects.some(f=>byId(f.target)));
+  if(trig.length){
+    push(''); push('; Triggers');
+    trig.forEach((t,i) => push(`Trigger.${i+1} = Condition:${t.condition} #Effects:${t.effects.filter(f=>byId(f.target)).map(f=>f.effect+'.'+byId(f.target).props.Name).join(', ')}`));
+  }
+  if(S.opts.elec){
+    const circ = [];
+    S.nodes.forEach(n => {
+      if(n.type==='pump' && n.props.Type==='Electric' && has(n.props.Circuit)) circ.push(['CIRCUIT_HYDRAULIC_PUMP', n.props.Circuit]);
+      if(n.type==='valve' && has(n.props.Circuit)) circ.push(['CIRCUIT_HYDRAULIC_VALVE', n.props.Circuit]);
+    });
+    const seen = new Set(), uniq = circ.filter(([,nm]) => !seen.has(nm) && seen.add(nm));
+    if(uniq.length){
+      push(''); push('; ---- Circuits referenced above. Merge into [ELECTRICAL], renumber circuit.N,');
+      push('; ---- and set real Voltage/Amperage. Left commented so they cannot clash.');
+      uniq.forEach(([t,nm]) => push(`; circuit.N = Type:${t} #Voltage:28 #Amperage:2 #Name:${nm}`));
+    }
+  }
+  return {text:L.join('\n'), ids};
+}
+function hl(line){
+  let s = esc(line);
+  if(/^\s*;/.test(line)) return `<span class="c">${s}</span>`;
+  if(/^\s*\[/.test(line)) return `<span class="s">${s}</span>`;
+  s = s.replace(/^(\w+\.\d+|Version)(\s*=)/, '<span class="k">$1</span>$2');
+  s = s.replace(/(^|#|= )([A-Za-z]+)(:)/g, '$1<span class="key">$2</span>$3');
+  return s;
+}
+function renderOutput(){
+  const {text, ids} = buildCfg();
+  $('#cfgOut').innerHTML = text.split('\n').map((l,i)=>`<span class="ln"${ids[i]?` data-id="${ids[i]}"`:''}>${hl(l)||' '}</span>`).join('');
+  return text;
+}
+
+/* ---------------- import ---------------- */
+const CANON = {};
+Object.values(F).flat().forEach(([k]) => CANON[k.toLowerCase()] = k);
+['Inputs','Outputs','Accumulator','Valves','Condition','Effects','FluidVolume','Name'].forEach(k => CANON[k.toLowerCase()] = k);
+const TYPEKEY = {reservoir:'reservoir',pump:'pump',ptu:'ptu',actuator:'actuator',junction:'junction',line:'line',valve:'valve',accumulator:'accumulator',trigger:'trigger'};
+function parseKV(val){
+  const out = [];
+  val.split('#').forEach(part => {
+    part = part.trim().replace(/,\s*$/,''); if(!part) return;
+    const i = part.indexOf(':');
+    if(i<0) out.push([part, true]); else out.push([part.slice(0,i).trim(), part.slice(i+1).trim()]);
+  });
+  return out;
+}
+function parseCfg(text){
+  const warn = [];
+  const st = blankState();
+  const raw = text.replace(/\r/g,'').split('\n');
+  const hasEx1 = raw.some(l => /^\s*\[HYDRAULICS_SYSTEM_EX1\]/i.test(l));
+  if(!hasEx1 && raw.some(l=>/^\s*\[HYDRAULIC_SYSTEM\]/i.test(l))) warn.push('Found only the legacy [HYDRAULIC_SYSTEM] section. This tool builds the modular [HYDRAULICS_SYSTEM_EX1] system.');
+  let inSec = !hasEx1;
+  const comps = [], trigRaw = [];
+  for(let line of raw){
+    const sec = line.match(/^\s*\[([^\]]+)\]/);
+    if(sec){ if(hasEx1) inSec = /^HYDRAULICS_SYSTEM_EX1$/i.test(sec[1].trim()); continue; }
+    if(!inSec) continue;
+    line = line.replace(/\s;.*$/,'').replace(/^\s*;.*$/,'').replace(/\s\/\/.*$/,'').trim();
+    if(!line) continue;
+    const v = line.match(/^version\s*=\s*(\S+)/i);
+    if(v){ st.version = v[1]; continue; }
+    const m = line.match(/^(\w+)\.(\d+)\s*=\s*(.*)$/);
+    if(!m) continue;
+    const t = TYPEKEY[m[1].toLowerCase()];
+    if(!t){ warn.push(`Skipped unknown entry ${m[1]}.${m[2]}.`); continue; }
+    const kv = parseKV(m[3]);
+    if(t==='trigger') trigRaw.push(kv); else comps.push({t, idx:+m[2], kv});
+  }
+  const byName = {};
+  const lineData = [];
+  comps.sort((a,b) => EXPORT_ORDER.indexOf(a.t)-EXPORT_ORDER.indexOf(b.t) || a.idx-b.idx);
+  for(const c of comps){
+    const n = {id:nid(), type:c.t, x:0, y:0, props:blankProps(c.t)};
+    const extra = [], ld = {n, ins:[], outs:[], acc:null, valves:[]};
+    for(let [k,v] of c.kv){
+      const K = CANON[k.toLowerCase()];
+      if(c.t==='line' && K==='Inputs'){ ld.ins = String(v).split(',').map(s=>s.trim()).filter(Boolean); continue; }
+      if(c.t==='line' && K==='Outputs'){ ld.outs = String(v).split(',').map(s=>s.trim()).filter(Boolean); continue; }
+      if(c.t==='line' && K==='Accumulator'){ ld.acc = String(v).trim(); continue; }
+      if(c.t==='line' && K==='Valves'){ ld.valves = String(v).split(',').map(s=>s.trim()).filter(Boolean); continue; }
+      if(c.t==='actuator' && K==='FluidVolume'){ if(!has(n.props.LiquidConsumption)) n.props.LiquidConsumption = v; continue; }
+      const fdef = F[c.t].find(f=>f[0]===K);
+      if(!fdef || K==='Extra' || K==='extraIn' || K==='extraOut'){ extra.push(v===true ? '#'+k : `#${k}:${v}`); continue; }
+      if(fdef[1]==='bool') n.props[K] = v===true || /^(true|yes|1)$/i.test(String(v));
+      else n.props[K] = v===true ? '' : v;
+    }
+    n.props.Extra = extra.join(' ');
+    if(!n.props.Name) n.props.Name = T[c.t].base + c.idx;
+    byName[n.props.Name] = n;
+    st.nodes.push(n);
+    if(c.t==='line') lineData.push(ld);
+  }
+  const resolve = (r, side) => {
+    const dot = r.indexOf('.');
+    let base = dot>=0 ? r.slice(0,dot) : r, port = dot>=0 ? r.slice(dot+1) : '';
+    let n = byName[base], k = 0;
+    if(!n){ const m = base.match(/^(.*)_(\d+)$/); if(m && byName[m[1]]?.type==='actuator'){ n = byName[m[1]]; k = +m[2]; } }
+    if(!n) return null;
+    switch(n.type){
+      case 'reservoir': return {n:n.id, p: side==='src'?'sup':'ret'};
+      case 'pump': if(/^relief$/i.test(port)) return {n:n.id,p:'relief'}; return {n:n.id, p: side==='src'?'out':'in'};
+      case 'ptu': { const P = PTU_PORTS.find(x=>x.toLowerCase()===port.toLowerCase()); if(P) return {n:n.id,p:P}; return {n:n.id, p: side==='src'?'PumpOutput':'MotorInput'}; }
+      case 'actuator':
+        if(side==='src') return {n:n.id,p:'ret'};
+        if(k > (parseInt(n.props.Redundancy)||1)) n.props.Redundancy = k;
+        return {n:n.id, p:'in'+(k||1)};
+      case 'junction': return {n:n.id, p: side==='src'?'out':'in'};
+      default: return null;
+    }
+  };
+  const prev = S; S = st;
+  for(const ld of lineData){
+    const exIn = [], exOut = [];
+    ld.ins.forEach(r => { const x = resolve(r,'src'); if(x) addEdge(x, {n:ld.n.id,p:'in'}); else { exIn.push(r); warn.push(`Line ${ld.n.props.Name}: input “${r}” matches no component; kept as raw text.`); } });
+    ld.outs.forEach(r => { const x = resolve(r,'dst'); if(x) addEdge({n:ld.n.id,p:'out'}, x); else { exOut.push(r); warn.push(`Line ${ld.n.props.Name}: output “${r}” matches no component; kept as raw text.`); } });
+    ld.n.props.extraIn = exIn.join(','); ld.n.props.extraOut = exOut.join(',');
+    if(ld.acc){ const a = byName[ld.acc]; if(a?.type==='accumulator') addEdge({n:a.id,p:'feat'},{n:ld.n.id,p:'feat'}); else warn.push(`Line ${ld.n.props.Name}: accumulator “${ld.acc}” not found.`); }
+    ld.valves.forEach(vn => { const v = byName[vn]; if(v?.type==='valve') addEdge({n:v.id,p:'feat'},{n:ld.n.id,p:'feat'}); else warn.push(`Line ${ld.n.props.Name}: valve “${vn}” not found.`); });
+  }
+  for(const kv of trigRaw){
+    const t = {condition:'AutoStart', effects:[]};
+    for(const [k,v] of kv){
+      const K = CANON[k.toLowerCase()];
+      if(K==='Condition') t.condition = String(v);
+      if(K==='Effects') String(v).split(',').map(s=>s.trim()).filter(Boolean).forEach(s => {
+        const i = s.indexOf('.'); const ef = s.slice(0,i), nm = s.slice(i+1);
+        const eff = Object.keys(EFFECTS).find(x=>x.toLowerCase()===ef.toLowerCase());
+        const n = byName[nm];
+        if(eff && n) t.effects.push({effect:eff, target:n.id}); else warn.push(`Trigger effect “${s}” could not be matched.`);
+      });
+    }
+    st.triggers.push(t);
+  }
+  S = prev;
+  if(!st.nodes.length) warn.push('No hydraulic components found.');
+  return {st, warn};
+}
+
+/* ---------------- auto layout ---------------- */
+function autoLayout(){
+  renderNodes();
+  const N = S.nodes; if(!N.length) return;
+  const size = {}; N.forEach(n => { const el=nodeEls[n.id]; size[n.id] = {w:el.offsetWidth, h:el.offsetHeight}; });
+  const succ={}, pred={}; N.forEach(n=>{succ[n.id]=[];pred[n.id]=[];});
+  const featOf = {};
+  S.edges.forEach(e => {
+    const A=byId(e.a.n), B=byId(e.b.n); if(!A||!B) return;
+    if(e.a.p==='feat'){ (featOf[B.id]=featOf[B.id]||[]).push(A.id); return; }
+    if(isRetPort(A,e.a.p) || B.type==='reservoir') return;
+    succ[A.id].push(B.id); pred[B.id].push(A.id);
+  });
+  const feats = new Set(Object.values(featOf).flat());
+  const rank = {};
+  N.forEach(n => { if(feats.has(n.id)) return; if(n.type==='reservoir' || !pred[n.id].length) rank[n.id]=0; });
+  for(let it=0; it<N.length+2; it++){
+    let ch=false;
+    for(const id in rank) for(const s of succ[id]) if(rank[s]===undefined || rank[s] < rank[id]+1){ if(rank[id]+1 > N.length) continue; rank[s]=rank[id]+1; ch=true; }
+    if(!ch) break;
+  }
+  let maxR = Math.max(0, ...Object.values(rank));
+  N.forEach(n => { if(!feats.has(n.id) && rank[n.id]===undefined) rank[n.id] = maxR+1; });
+  // returns: push pure-return lines one column right of their source
+  maxR = Math.max(0, ...Object.values(rank));
+  const cols = []; for(let r=0;r<=maxR;r++) cols.push([]);
+  N.forEach(n => { if(!feats.has(n.id)) cols[rank[n.id]].push(n.id); });
+  const pos = {}, GAP = 26, VG = 18;
+  let x = 40;
+  const colX = cols.map(c => { const cx = x; const w = Math.max(120, ...c.map(id=>size[id].w), ...c.flatMap(id=>(featOf[id]||[]).map(f=>size[f].w))); x += w + 70; return cx; });
+  const center = id => pos[id] ? pos[id].y + size[id].h/2 : null;
+  const placeCol = (r, keyFn) => {
+    const c = cols[r];
+    const keyed = c.map((id,i) => ({id, k: keyFn(id), i}));
+    keyed.sort((a,b) => (a.k??1e9)-(b.k??1e9) || a.i-b.i);
+    let yb = 40;
+    keyed.forEach(({id,k}) => {
+      const fl = featOf[id]||[];
+      const fh = fl.reduce((s,f)=>s+size[f].h+VG, 0);
+      let y = k!=null ? k - size[id].h/2 : yb + fh;
+      y = Math.max(y, yb + fh);
+      let fy = y - fh;
+      fl.forEach(f => { pos[f] = {x: colX[r] + Math.max(0,(size[id].w - size[f].w)/2), y: fy}; fy += size[f].h + VG; });
+      pos[id] = {x: colX[r], y};
+      yb = y + size[id].h + GAP;
+    });
+    cols[r] = keyed.map(o=>o.id);
+  };
+  const avg = a => a.length ? a.reduce((s,v)=>s+v,0)/a.length : null;
+  placeCol(0, () => null);
+  for(let r=1;r<=maxR;r++) placeCol(r, id => avg(pred[id].map(center).filter(v=>v!=null)));
+  // pull column 0 next to what it feeds, then settle again
+  placeCol(0, id => avg(succ[id].map(center).filter(v=>v!=null)));
+  for(let r=1;r<=maxR;r++) placeCol(r, id => avg(pred[id].map(center).filter(v=>v!=null)));
+  const minY = Math.min(...Object.values(pos).map(p=>p.y));
+  N.forEach(n => { const p = pos[n.id]; if(p){ n.x = Math.round(p.x); n.y = Math.round(p.y - minY + 40); } });
+}
+
+/* ---------------- checks ---------------- */
+function runChecks(){
+  const out = [], add = (sev,id,msg) => out.push({sev,id,msg});
+  const conn = connectedSet(), c = (n,p) => conn.has(n.id+'|'+p);
+  const names = {};
+  S.nodes.forEach(n => {
+    const nm = String(n.props.Name||'').trim();
+    if(!nm) add('error',n.id,`${T[n.type].label} has no Name.`);
+    else { (names[nm]=names[nm]||[]).push(n); if(!/^[A-Za-z0-9_]+$/.test(nm)) add('warn',n.id,`Use only letters, digits and underscores in “${nm}”.`); }
+  });
+  Object.entries(names).forEach(([nm,arr]) => { if(arr.length>1) arr.forEach(n => add('error',n.id,`Name “${nm}” is used ${arr.length} times. Names must be unique.`)); });
+  let apu = 0;
+  for(const n of S.nodes){
+    const p = n.props, req = (k,what) => { if(!isNum(p[k])) add('error',n.id,`${k} is required${what?' ('+what+')':''}.`); };
+    switch(n.type){
+      case 'reservoir':
+        req('MaxCapacity','litres');
+        if(!c(n,'sup')) add('warn',n.id,'Reservoir feeds nothing. Connect Supply to a pump suction line.');
+        break;
+      case 'pump':
+        req('NormalPressure'); req('NominalDisplacement');
+        if(!PUMP_TYPES.includes(p.Type)) add(/^(RATDriven|AirDriven)$/.test(p.Type)?'warn':'error', n.id, /^(RATDriven|AirDriven)$/.test(p.Type) ? `${p.Type} pumps are listed in the SDK but not simulated.` : `Unknown pump Type “${p.Type}”.`);
+        if(p.Type==='EngineDriven' && !(+p.Index>=1)) add('error',n.id,'EngineDriven pump needs an engine Index of 1 or higher.');
+        if(p.Type==='Electric' && !has(p.Circuit) && !has(p.CircuitIndex)) add('warn',n.id,'Electric pump has no Circuit, so nothing powers it.');
+        if(has(p.Circuit) && has(p.CircuitIndex)) add('warn',n.id,'Set Circuit or CircuitIndex, not both.');
+        if(p.Type==='APUDriven') apu++;
+        if(!c(n,'in')) add('warn',n.id,'Pump has no suction line from a reservoir.');
+        if(!c(n,'out')) add('warn',n.id,'Pump pressure port is not connected.');
+        break;
+      case 'ptu':
+        req('NormalPressure'); req('NominalDisplacement');
+        ['MotorInput','PumpInput','PumpOutput'].forEach(pp => { if(!c(n,pp)) add('error',n.id,`PTU port ${pp} must be connected.`); });
+        if(p.Reversible && !c(n,'MotorOutput')) add('error',n.id,'A reversible PTU needs MotorOutput connected.');
+        if(sysInfo && sysInfo.rootOf(n.id+':M')===sysInfo.rootOf(n.id+':P')) add('warn',n.id,'Motor and pump sides are in the same system. A PTU normally links two separate systems.');
+        break;
+      case 'actuator':
+        if(!has(p.Type)) add('error',n.id,'Type is required.');
+        else if(!ACT_TYPES.includes(p.Type)) add('info',n.id,`Type “${p.Type}” is not in this tool's list. Check the spelling against the SDK.`);
+        if(!p.MasterCylinder) req('MinimalPressure');
+        if(!p.MasterCylinder && !has(p.LiquidConsumption)) add('warn',n.id,'LiquidConsumption is not set.');
+        if(has(p.DropPressure) && S.version==='1') add('info',n.id,'DropPressure is ignored with Version 1.');
+        for(let k=1;k<=redund(n);k++) if(!c(n,'in'+k)) add('warn',n.id, redund(n)>1 ? `${p.Name}_${k} is not fed by any line.` : 'Actuator is not fed by any line.');
+        break;
+      case 'junction':
+        if(!c(n,'in') || !c(n,'out')) add('warn',n.id,'Junction needs lines on both sides.');
+        break;
+      case 'line': {
+        const r = lineRefs(n);
+        if(!r.ins.length) add('error',n.id,'Line has no inputs.');
+        if(!r.outs.length) add('error',n.id,'Line has no outputs.');
+        if(r.acc.length>1) add('error',n.id,'A line can hold only one accumulator.');
+        break; }
+      case 'valve':
+        if(!c(n,'feat')) add('warn',n.id,'Valve is not attached to any line.');
+        if(p.Type!=='ShutOff' && !isNum(p.PressureThreshold)) add('warn',n.id,`${p.Type} valve has no PressureThreshold; the SDK default is 0.9 psi.`);
+        if(p.Type==='ShutOff' && !has(p.Circuit) && !has(p.CircuitIndex)) add('info',n.id,'ShutOff valve has no Circuit. Only key events and triggers can move it.');
+        break;
+      case 'accumulator':
+        req('NormalPressure'); req('InitialPressure'); req('Capacity');
+        if(!c(n,'feat')) add('warn',n.id,'Accumulator is not attached to any line.');
+        if(isNum(p.InitialPressure) && isNum(p.NormalPressure) && +p.InitialPressure >= +p.NormalPressure) add('warn',n.id,'InitialPressure should be below NormalPressure.');
+        break;
+    }
+    if(has(p.Extra) && !String(p.Extra).trim().startsWith('#')) add('info',n.id,'Additional keys should start with #.');
+  }
+  if(apu>1) add('error',null,'Only one APUDriven pump is allowed per aircraft.');
+  // systems without a reservoir
+  if(sysInfo){
+    const seen = new Set();
+    S.nodes.forEach(n => {
+      if(n.type==='valve'||n.type==='accumulator') return;
+      const g = groupOf(n, n.type==='ptu'?'Pump':'x'), r = sysInfo.rootOf(g);
+      if(seen.has(r)) return; seen.add(r);
+      if(!(r in sysInfo.color)) add('warn',n.id,'This group of components has no reservoir. Every system must be a closed loop that starts at a reservoir.');
+    });
+  }
+  S.triggers.forEach((t,i) => {
+    if(!t.effects.length) add('warn',null,`Trigger ${i+1} has no effects.`);
+    t.effects.forEach(f => { const n = byId(f.target); if(!n) add('error',null,`Trigger ${i+1}: ${f.effect} has no target.`); else if(n.type!==EFFECTS[f.effect]) add('error',n.id,`Trigger ${i+1}: ${f.effect} needs a ${EFFECTS[f.effect]}.`); });
+  });
+  const order = {error:0,warn:1,info:2};
+  return out.sort((a,b)=>order[a.sev]-order[b.sev]);
+}
+function renderChecks(){
+  const list = runChecks();
+  const e = list.filter(x=>x.sev==='error').length, w = list.filter(x=>x.sev==='warn').length;
+  const cnt = $('#chkCnt'); cnt.textContent = e || w || list.length; cnt.className = 'cnt' + (e?' bad':w?' meh':'');
+  $('#p-checks').innerHTML = list.length ? list.map(x => {
+    const n = x.id && byId(x.id);
+    return `<div class="chk-item" data-id="${x.id||''}"><span class="sev ${x.sev}">${x.sev==='warn'?'warn':x.sev}</span><div><div>${esc(x.msg)}</div>${n?`<div class="who">${T[n.type].label} · ${esc(n.props.Name)}</div>`:''}</div></div>`;
+  }).join('') : '<div class="allgood">No problems found.</div>';
+}
+
+/* ---------------- inspector ---------------- */
+function fieldHTML(n, [k, kind, o={}]){
+  const p = n.props;
+  if(o.show && !o.show(p)) return '';
+  const id = 'f_'+k, label = o.label || k;
+  let input;
+  if(kind==='select'){
+    const opts = o.options.includes(p[k]) || !has(p[k]) ? o.options : [p[k], ...o.options];
+    input = `<select id="${id}" data-k="${k}">${opts.map(v=>`<option${v===p[k]?' selected':''}>${esc(v)}</option>`).join('')}</select>`;
+  } else if(kind==='bool'){
+    input = `<label class="chk"><input type="checkbox" id="${id}" data-k="${k}"${p[k]?' checked':''}> ${esc(o.on||k)}</label>`;
+  } else if(kind==='combo'){
+    input = `<input id="${id}" data-k="${k}" list="dl_${k}" value="${esc(p[k])}" spellcheck="false" autocomplete="off"><datalist id="dl_${k}">${o.options.map(v=>`<option value="${v}">`).join('')}</datalist>`;
+  } else {
+    input = `<input id="${id}" data-k="${k}" value="${esc(p[k])}" spellcheck="false" autocomplete="off"${kind==='num'?' inputmode="decimal"':''}>`;
+  }
+  const lab = kind==='bool' ? `<label>${esc(k)}</label>` : `<label for="${id}">${esc(label)}${o.req?'<em>required</em>':''}${o.unit?`<span class="u">${esc(o.unit)}</span>`:''}</label>`;
+  return `<div class="fld">${lab}${input}${o.hint?`<p class="hint">${o.hint}</p>`:''}</div>`;
+}
+function renderInspector(){
+  const pane = $('#p-inspect');
+  const ids = [...sel].filter(byId);
+  if(ids.length===1){
+    const n = byId(ids[0]);
+    let h = `<div class="ihead" style="--c:${nodeColor(n)}">${svgI(n.type)}<div class="grow"><div class="t">${T[n.type].label}</div><div class="s">${T[n.type].key}.N in [HYDRAULICS_SYSTEM_EX1]</div></div><button class="btn danger" data-act="del">Delete</button></div>`;
+    h += F[n.type].filter(f=>f[0]!=='Extra' && f[0]!=='extraIn' && f[0]!=='extraOut').map(f=>fieldHTML(n,f)).join('');
+    if(n.type==='line'){
+      const r = lineRefs(n);
+      const chips = a => a.length ? a.map(x=>`<span class="ref">${esc(x)}</span>`).join('') : '<span class="hint">none</span>';
+      h += `<div class="grp"><h3>Inputs</h3><div class="refs">${chips(r.ins)}</div></div>`;
+      h += `<div class="grp"><h3>Outputs</h3><div class="refs">${chips(r.outs)}</div></div>`;
+      h += `<div class="grp"><h3>On this line</h3><div class="refs">${chips([...r.valves.map(v=>'Valve '+v.props.Name), ...r.acc.map(a=>'Accumulator '+a.props.Name)])}</div><p class="hint" style="margin-top:6px">Inputs merge, valves act in series, the accumulator is added, then the line splits to every output. Use a Junction to separate those effects.</p></div>`;
+      h += `<div class="grp">${fieldHTML(n,F.line.find(f=>f[0]==='extraIn'))}${fieldHTML(n,F.line.find(f=>f[0]==='extraOut'))}</div>`;
+    }
+    if(n.type==='ptu') h += `<div class="grp"><h3>Ports</h3><p class="hint">Motor in comes from the driving system; Motor out returns to its reservoir (generated automatically when non-reversible). Pump in draws from the driven system's reservoir; Pump out feeds it. Reliefs are generated if left open.</p></div>`;
+    if(n.type==='actuator') h += `<div class="grp"><h3>Return</h3><p class="hint">Return lines from actuators to their reservoir are generated automatically. Draw one only to override that.</p></div>`;
+    h += `<div class="grp">${fieldHTML(n,F[n.type].find(f=>f[0]==='Extra'))}</div>`;
+    h += `<div class="grp"><h3>Sim variables</h3><div class="simvars">${SIMVARS[n.type].map(esc).join('<br>')}</div></div>`;
+    pane.innerHTML = h;
+    pane.dataset.node = n.id;
+    return;
+  }
+  pane.dataset.node = '';
+  if(ids.length>1){
+    pane.innerHTML = `<div class="ihead"><div class="grow"><div class="t">${ids.length} components selected</div><div class="s">Drag to move them together. Ctrl+D duplicates.</div></div><button class="btn danger" data-act="del">Delete</button></div>`;
+    return;
+  }
+  if(selEdge){
+    const e = S.edges.find(x=>x.id===selEdge);
+    const A = e && byId(e.a.n), B = e && byId(e.b.n);
+    pane.innerHTML = e ? `<div class="ihead"><div class="grow"><div class="t">Connection</div><div class="s">${esc(A.props.Name)} → ${esc(B.props.Name)}</div></div><button class="btn danger" data-act="del">Delete</button></div>` : '';
+    return;
+  }
+  const counts = PAL_ORDER.map(t => [t, S.nodes.filter(n=>n.type===t).length]).filter(x=>x[1]);
+  const sys = sysInfo.systems;
+  pane.innerHTML = `
+    <div class="ihead">${svgI('pump')}<div class="grow"><div class="t">Hydraulic system</div><div class="s">${S.nodes.length} components · ${S.triggers.length} triggers</div></div></div>
+    <div class="fld"><label for="f_version">Version</label><select id="f_version" data-sys="version">${['1','2','Latest'].map(v=>`<option${v===S.version?' selected':''}>${v}</option>`).join('')}</select><p class="hint">2 adds the actuator DropPressure parameter. Do not mix with a legacy [HYDRAULIC_SYSTEM] section in the same aircraft.</p></div>
+    <div class="grp"><h3>Systems</h3>${sys.length ? sys.map(s=>`<div class="sys" style="--c:${SYS[s.idx%SYS.length]}"><i></i><b>${esc(s.reservoirs.join(', '))}</b><span>${SYSN[s.idx%SYSN.length]} · ${s.members} parts</span></div>`).join('') : '<p class="hint">Add a reservoir to start a system.</p>'}
+    <p class="hint" style="margin-top:6px">Each system is coloured by the reservoir it is connected to. A PTU shows both colours.</p></div>
+    <div class="grp"><h3>Parts</h3><div class="refs">${counts.map(([t,c])=>`<span class="ref">${c} × ${T[t].label}</span>`).join('') || '<span class="hint">empty</span>'}</div></div>
+    <div class="grp"><h3>How to build</h3><ul class="how">
+      <li><b>Add</b> a component by clicking it in the list or dragging it onto the board.</li>
+      <li><b>Connect</b> by dragging from an output (right) to an input (left). Connecting two components directly creates a Line between them; dropping on empty board creates a Line there.</li>
+      <li><b>Valves and accumulators</b> plug into the dotted socket on top of a Line.</li>
+      <li><b>Square ports</b> are returns. Return lines from actuators, reliefs and the PTU motor are generated by the sim unless you draw them.</li>
+      <li><b>Redundant actuators</b> get one input per copy (Name_1, Name_2…).</li>
+      <li>Line length and diameter are not modelled. Fluid is incompressible.</li>
+    </ul></div>
+    <div class="grp"><h3>Source</h3><p class="hint">Keys follow the MSFS 2024 SDK pages <a href="https://docs.flightsimulator.com/msfs2024/flighting/content-configuration/cfg-files/system/hydraulics-system-setup-information/" target="_blank" rel="noopener">Hydraulics System Setup</a> and <a href="https://docs.flightsimulator.com/msfs2024/flighting/content-configuration/cfg-files/system/modular-hydraulics-system-information/" target="_blank" rel="noopener">Modular Hydraulics</a>.</p></div>`;
+}
+
+/* ---------------- triggers ---------------- */
+function renderTriggers(){
+  $('#trgCnt').textContent = S.triggers.length;
+  const pumps = S.nodes.filter(n=>n.type==='pump'), valves = S.nodes.filter(n=>n.type==='valve');
+  const opts = (list, curId) => list.length ? list.map(n=>`<option value="${n.id}"${n.id===curId?' selected':''}>${esc(n.props.Name)}</option>`).join('') : '<option value="">(none)</option>';
+  $('#p-triggers').innerHTML = `<p class="hint" style="margin-bottom:10px">Triggers run when the user auto-starts (Ctrl+E) or auto-shuts-down (Ctrl+Shift+E) the aircraft.</p>` +
+    S.triggers.map((t,i) => `<div class="trig" data-t="${i}">
+      <div class="trow"><span class="lbl">When</span><select data-tk="condition">${['AutoStart','AutoShutdown'].map(c=>`<option${c===t.condition?' selected':''}>${c}</option>`).join('')}</select><button class="x" data-tact="delT" aria-label="Delete trigger">✕</button></div>
+      ${t.effects.map((f,j) => `<div class="trow" data-f="${j}"><span class="lbl">${j?'and':'do'}</span><select data-fk="effect">${Object.keys(EFFECTS).map(e=>`<option${e===f.effect?' selected':''}>${e}</option>`).join('')}</select><select data-fk="target">${opts(EFFECTS[f.effect]==='pump'?pumps:valves, f.target)}</select><button class="x" data-tact="delF" aria-label="Remove effect">✕</button></div>`).join('')}
+      <button class="btn" data-tact="addF">Add effect</button></div>`).join('') +
+    `<button class="btn primary" data-tact="addT">Add trigger</button>`;
+}
+$('#p-triggers').addEventListener('change', e => {
+  const tEl = e.target.closest('.trig'); if(!tEl) return;
+  const t = S.triggers[+tEl.dataset.t];
+  if(e.target.dataset.tk) t.condition = e.target.value;
+  const fEl = e.target.closest('[data-f]');
+  if(fEl){
+    const f = t.effects[+fEl.dataset.f];
+    if(e.target.dataset.fk==='effect'){ const was = EFFECTS[f.effect]; f.effect = e.target.value; if(EFFECTS[f.effect]!==was) f.target = (S.nodes.find(n=>n.type===EFFECTS[f.effect])||{}).id || ''; }
+    else f.target = e.target.value;
+  }
+  commit(); renderTriggers(); renderOutput(); renderChecks();
+});
+$('#p-triggers').addEventListener('click', e => {
+  const b = e.target.closest('[data-tact]'); if(!b) return;
+  const tEl = b.closest('.trig'), t = tEl && S.triggers[+tEl.dataset.t];
+  const a = b.dataset.tact;
+  if(a==='addT') S.triggers.push({condition:'AutoStart', effects:[]});
+  if(a==='delT') S.triggers.splice(+tEl.dataset.t,1);
+  if(a==='addF'){ const p = S.nodes.find(n=>n.type==='pump'), v = S.nodes.find(n=>n.type==='valve'); t.effects.push(p?{effect:'StartPump',target:p.id}:{effect:'OpenValve',target:v?.id||''}); }
+  if(a==='delF') t.effects.splice(+b.closest('[data-f]').dataset.f,1);
+  commit(); renderTriggers(); renderOutput(); renderChecks();
+});
+
+/* ---------------- render all ---------------- */
+function renderAll(){
+  renderNodes(); renderInspector(); renderOutput(); renderChecks(); renderTriggers(); applyView();
+  $('#optElec').checked = !!S.opts.elec;
+}
+function refreshSel(){
+  Object.entries(nodeEls).forEach(([id,el]) => el.classList.toggle('sel', sel.has(id)));
+  drawWires(); renderInspector();
+  if(sel.size) showTab('inspect');
+}
+
+/* inspector edits */
+const insp = $('#p-inspect');
+insp.addEventListener('input', e => {
+  const k = e.target.dataset.k;
+  if(e.target.dataset.sys==='version'){ S.version = e.target.value; renderOutput(); renderChecks(); return; }
+  if(!k) return;
+  const n = byId(insp.dataset.node); if(!n) return;
+  n.props[k] = e.target.type==='checkbox' ? e.target.checked : e.target.value;
+  if(k==='Redundancy') pruneRedundancy(n);
+  renderNodes(); renderOutput(); renderChecks();
+});
+insp.addEventListener('change', e => {
+  if(e.target.dataset.sys==='version'){ S.version = e.target.value; commit(); renderOutput(); renderChecks(); return; }
+  const k = e.target.dataset.k; if(!k) return;
+  const n = byId(insp.dataset.node);
+  if(n && k==='Name'){
+    const nm = e.target.value.trim(); n.props.Name = nm;
+    if(nm && S.nodes.some(x=>x!==n && x.props.Name===nm)) toast(`“${nm}” is already used. Names must be unique.`);
+  }
+  commit(); renderNodes(); renderOutput(); renderChecks(); renderTriggers();
+  if(['Type','Mode','Circuit','Redundancy','Reversible','MasterCylinder'].includes(k)){ const f = document.activeElement?.id; renderInspector(); if(f) document.getElementById(f)?.focus(); }
+});
+insp.addEventListener('click', e => { if(e.target.closest('[data-act="del"]')) deleteSelection(); });
+
+/* ---------------- pointer interaction ---------------- */
+let drag = null;
+const toWorld = (cx, cy) => { const r = canvas.getBoundingClientRect(); return {x:(cx - r.left - view.x)/view.k, y:(cy - r.top - view.y)/view.k}; };
+canvas.addEventListener('pointerdown', e => {
+  if(e.button!==0 && e.button!==1) return;
+  if(e.target.closest('.hud')) return;
+  const portEl = e.target.closest('.port'), nodeEl = e.target.closest('.node'), hit = e.target.closest('.hit');
+  canvas.focus({preventScroll:true});
+  if(e.button===1){ startPan(e); return; }
+  if(portEl && nodeEl){
+    e.preventDefault();
+    const from = {n:nodeEl.dataset.id, p:portEl.dataset.port, dir:portEl.dataset.dir};
+    drag = {kind:'wire', from, start:portPos(from.n, from.p)};
+    canvas.classList.add('wiring');
+    return;
+  }
+  if(nodeEl){
+    const id = nodeEl.dataset.id;
+    selEdge = null;
+    if(e.shiftKey){ sel.has(id) ? sel.delete(id) : sel.add(id); }
+    else if(!sel.has(id)) sel = new Set([id]);
+    refreshSel();
+    const starts = new Map([...sel].map(i => [i, {x:byId(i).x, y:byId(i).y}]));
+    drag = {kind:'node', sx:e.clientX, sy:e.clientY, starts, moved:false};
+    return;
+  }
+  if(hit){ selEdge = hit.dataset.e; sel.clear(); refreshSel(); return; }
+  if(e.shiftKey){
+    const r = canvas.getBoundingClientRect();
+    const box = document.createElement('div'); box.className='box'; canvas.appendChild(box);
+    drag = {kind:'box', x0:e.clientX - r.left, y0:e.clientY - r.top, box};
+    return;
+  }
+  startPan(e);
+});
+function startPan(e){
+  drag = {kind:'pan', sx:e.clientX, sy:e.clientY, vx:view.x, vy:view.y, moved:false};
+  canvas.classList.add('panning');
+}
+window.addEventListener('pointermove', e => {
+  if(!drag) return;
+  if(drag.kind==='pan'){
+    view.x = drag.vx + e.clientX - drag.sx; view.y = drag.vy + e.clientY - drag.sy;
+    if(Math.abs(e.clientX-drag.sx)+Math.abs(e.clientY-drag.sy) > 3) drag.moved = true;
+    applyView();
+  } else if(drag.kind==='node'){
+    const dx = (e.clientX - drag.sx)/view.k, dy = (e.clientY - drag.sy)/view.k;
+    if(Math.abs(dx)+Math.abs(dy) > 2) drag.moved = true;
+    if(!drag.moved) return;
+    drag.starts.forEach((s,id) => {
+      const n = byId(id); n.x = Math.round((s.x+dx)/4)*4; n.y = Math.round((s.y+dy)/4)*4;
+      nodeEls[id].style.transform = `translate(${n.x}px,${n.y}px)`;
+    });
+    drawWires();
+  } else if(drag.kind==='wire'){
+    const p = toWorld(e.clientX, e.clientY), a = drag.start;
+    const feat = drag.from.dir==='feat';
+    const [s,t] = drag.from.dir==='in' ? [p,a] : [a,p];
+    tempWire = `<path class="w temp" d="${feat ? pathD(byId(drag.from.n).type==='line'?p:a, byId(drag.from.n).type==='line'?a:p, true) : pathD(s,t,false)}"/>`;
+    drawWires();
+  } else if(drag.kind==='box'){
+    const r = canvas.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
+    Object.assign(drag.box.style, {left:Math.min(x,drag.x0)+'px', top:Math.min(y,drag.y0)+'px', width:Math.abs(x-drag.x0)+'px', height:Math.abs(y-drag.y0)+'px'});
+    drag.x1 = x; drag.y1 = y;
+  }
+});
+window.addEventListener('pointerup', e => {
+  if(!drag) return;
+  const d = drag; drag = null;
+  canvas.classList.remove('panning','wiring');
+  if(d.kind==='pan' && !d.moved){ if(sel.size || selEdge){ sel.clear(); selEdge=null; refreshSel(); } }
+  if(d.kind==='node' && d.moved) commit();
+  if(d.kind==='box'){
+    d.box.remove();
+    if(d.x1!=null){
+      const a = {x:(Math.min(d.x0,d.x1)-view.x)/view.k, y:(Math.min(d.y0,d.y1)-view.y)/view.k};
+      const b = {x:(Math.max(d.x0,d.x1)-view.x)/view.k, y:(Math.max(d.y0,d.y1)-view.y)/view.k};
+      S.nodes.forEach(n => { const el = nodeEls[n.id]; if(n.x < b.x && n.x+el.offsetWidth > a.x && n.y < b.y && n.y+el.offsetHeight > a.y) sel.add(n.id); });
+      selEdge = null; refreshSel();
+    }
+  }
+  if(d.kind==='wire'){
+    tempWire = '';
+    const under = document.elementFromPoint(e.clientX, e.clientY);
+    const pEl = under?.closest('.port'), nEl = under?.closest('.node');
+    const fromNode = byId(d.from.n);
+    if(pEl && nEl){ connect(d.from, {n:nEl.dataset.id, p:pEl.dataset.port, dir:pEl.dataset.dir}); return; }
+    if(nEl && nEl.dataset.id!==d.from.n){
+      const tgt = byId(nEl.dataset.id), P = ports(tgt), conn = connectedSet();
+      const want = d.from.dir==='out' ? 'in' : d.from.dir==='in' ? 'out' : 'feat';
+      const list = P[want] || [];
+      const pick = list.find(([id]) => !conn.has(tgt.id+'|'+id) && !(want==='out' && isRetPort(tgt,id))) || list.find(([id])=>!(want==='out'&&isRetPort(tgt,id))) || list[0];
+      if(pick){ connect(d.from, {n:tgt.id, p:pick[0], dir:want}); return; }
+      toast('That component has no matching port.'); drawWires(); return;
+    }
+    if(!nEl && under && canvas.contains(under) && fromNode.type!=='line' && d.from.dir!=='feat'){
+      const p = toWorld(e.clientX, e.clientY);
+      const L = makeNode('line', d.from.dir==='out' ? p.x : p.x - 140, p.y - 14);
+      L.props.Name = uniqueName(d.from.dir==='out' ? fromNode.props.Name+'Line' : 'LineTo'+fromNode.props.Name);
+      if(d.from.dir==='out') addEdge({n:fromNode.id,p:d.from.p},{n:L.id,p:'in'}); else addEdge({n:L.id,p:'out'},{n:fromNode.id,p:d.from.p});
+      sel = new Set([L.id]); selEdge = null;
+      commitRender(); return;
+    }
+    drawWires();
+  }
+});
+canvas.addEventListener('dblclick', e => {
+  if(e.target.closest('.node')){ showTab('inspect'); setTimeout(()=>{ const f = $('#f_Name'); f?.focus(); f?.select(); }, 0); }
+});
+canvas.addEventListener('wheel', e => {
+  e.preventDefault();
+  const r = canvas.getBoundingClientRect(), cx = e.clientX - r.left, cy = e.clientY - r.top;
+  zoomAt(cx, cy, view.k * Math.exp(-e.deltaY * (e.ctrlKey ? 0.01 : 0.0015)));
+}, {passive:false});
+function zoomAt(cx, cy, k){
+  k = Math.min(2.5, Math.max(0.2, k));
+  const wx = (cx - view.x)/view.k, wy = (cy - view.y)/view.k;
+  view.k = k; view.x = cx - wx*k; view.y = cy - wy*k; applyView();
+}
+function fit(){
+  if(!S.nodes.length){ view = {x:40,y:40,k:1}; return applyView(); }
+  let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;
+  S.nodes.forEach(n => { const el = nodeEls[n.id]; x0=Math.min(x0,n.x); y0=Math.min(y0,n.y); x1=Math.max(x1,n.x+(el?.offsetWidth||180)); y1=Math.max(y1,n.y+(el?.offsetHeight||80)); });
+  const W = canvas.clientWidth, H = canvas.clientHeight, pad = 40;
+  const k = Math.min(1.15, Math.max(0.2, Math.min((W-pad*2)/(x1-x0), (H-pad*2-30)/(y1-y0))));
+  view.k = k; view.x = (W - (x1-x0)*k)/2 - x0*k; view.y = (H - 30 - (y1-y0)*k)/2 - y0*k;
+  applyView(); drawWires();
+}
+function centerOn(id){
+  const n = byId(id), el = nodeEls[id]; if(!n||!el) return;
+  view.x = canvas.clientWidth/2 - (n.x + el.offsetWidth/2)*view.k;
+  view.y = canvas.clientHeight/2 - (n.y + el.offsetHeight/2)*view.k;
+  applyView();
+}
+$('#zIn').onclick = () => zoomAt(canvas.clientWidth/2, canvas.clientHeight/2, view.k*1.2);
+$('#zOut').onclick = () => zoomAt(canvas.clientWidth/2, canvas.clientHeight/2, view.k/1.2);
+$('#zFit').onclick = fit;
+
+/* keyboard */
+document.addEventListener('keydown', e => {
+  const typing = e.target.closest('input,textarea,select,[contenteditable]');
+  if(!$('#modal').hidden){ if(e.key==='Escape') closeModal(); return; }
+  const mod = e.ctrlKey || e.metaKey;
+  if(mod && e.key.toLowerCase()==='z' && !typing){ e.preventDefault(); e.shiftKey ? redo() : undo(); return; }
+  if(mod && e.key.toLowerCase()==='y' && !typing){ e.preventDefault(); redo(); return; }
+  if(typing) return;
+  if(e.key==='Delete' || e.key==='Backspace'){ e.preventDefault(); deleteSelection(); }
+  else if(mod && e.key.toLowerCase()==='d'){ e.preventDefault(); duplicateSelection(); }
+  else if(mod && e.key.toLowerCase()==='a' && canvas.contains(document.activeElement)){ e.preventDefault(); sel = new Set(S.nodes.map(n=>n.id)); refreshSel(); }
+  else if(e.key==='Escape'){ sel.clear(); selEdge=null; refreshSel(); }
+  else if(e.key==='f' && !mod){ fit(); }
+});
+
+/* palette */
+const pal = $('#palette');
+pal.insertAdjacentHTML('beforeend', PAL_ORDER.map(t => `<button class="pal" draggable="true" data-type="${t}">${svgI(t)}<span>${T[t].label}<small>${T[t].blurb}</small></span></button>`).join('') + '<p class="pal-note">Click to add at the centre, or drag onto the board.</p>');
+let addOffset = 0;
+pal.addEventListener('click', e => {
+  const b = e.target.closest('.pal'); if(!b) return;
+  const p = toWorld(canvas.getBoundingClientRect().left + canvas.clientWidth/2, canvas.getBoundingClientRect().top + canvas.clientHeight/2);
+  addOffset = (addOffset + 24) % 120;
+  const n = makeNode(b.dataset.type, p.x - 90 + addOffset, p.y - 40 + addOffset);
+  sel = new Set([n.id]); selEdge = null; commitRender(); showTab('inspect');
+});
+pal.addEventListener('dragstart', e => { const b = e.target.closest('.pal'); if(b) e.dataTransfer.setData('text/x-hyd', b.dataset.type); e.dataTransfer.setData('text/plain', b.dataset.type); });
+canvas.addEventListener('dragover', e => e.preventDefault());
+canvas.addEventListener('drop', e => {
+  e.preventDefault();
+  const t = e.dataTransfer.getData('text/x-hyd') || e.dataTransfer.getData('text/plain');
+  if(!T[t]) return;
+  const p = toWorld(e.clientX, e.clientY);
+  const n = makeNode(t, p.x - 80, p.y - 20);
+  sel = new Set([n.id]); selEdge = null; commitRender(); showTab('inspect');
+});
+
+/* tabs */
+function showTab(name){
+  document.querySelectorAll('.tab').forEach(t => t.setAttribute('aria-selected', String(t.dataset.tab===name)));
+  document.querySelectorAll('.pane').forEach(p => p.hidden = p.id !== 'p-'+name);
+}
+document.querySelector('.tabs').addEventListener('click', e => { const t = e.target.closest('.tab'); if(t) showTab(t.dataset.tab); });
+$('#p-checks').addEventListener('click', e => { const it = e.target.closest('.chk-item'); if(it?.dataset.id){ sel = new Set([it.dataset.id]); selEdge=null; refreshSel(); centerOn(it.dataset.id); } });
+$('#cfgOut').addEventListener('click', e => { const ln = e.target.closest('.ln[data-id]'); if(ln){ sel = new Set([ln.dataset.id]); selEdge=null; Object.entries(nodeEls).forEach(([id,el]) => el.classList.toggle('sel', sel.has(id))); drawWires(); centerOn(ln.dataset.id); } });
+
+/* copy */
+async function copyText(text, what){
+  try{ await navigator.clipboard.writeText(text); toast(`Copied ${what}.`); }
+  catch(err){
+    showTab('cfg');
+    const r = document.createRange(); r.selectNodeContents($('#cfgOut'));
+    const s = getSelection(); s.removeAllRanges(); s.addRange(r);
+    toast('Clipboard blocked. The text is selected; press Ctrl+C.');
+  }
+}
+$('#btnCopy').onclick = () => copyText(buildCfg().text, 'the [HYDRAULICS_SYSTEM_EX1] section');
+$('#btnCopy2').onclick = () => copyText(buildCfg().text, 'the [HYDRAULICS_SYSTEM_EX1] section');
+$('#btnJson').onclick = () => copyText(JSON.stringify({tool:'ex1-hydraulics-builder', v:1, state:S}, null, 1), 'the project JSON');
+$('#optElec').onchange = e => { S.opts.elec = e.target.checked; commit(); renderOutput(); };
+
+/* toolbar */
+$('#btnUndo').onclick = undo; $('#btnRedo').onclick = redo;
+$('#btnArrange').onclick = () => { autoLayout(); commitRender(); fit(); };
+$('#sample').onchange = e => {
+  const v = e.target.value; e.target.value = '';
+  if(!v) return;
+  if(v==='blank'){ S = blankState(); sel.clear(); selEdge=null; commitRender(); fit(); toast('Blank canvas. Undo restores the previous graph.'); return; }
+  loadCfg(SAMPLES[v], true);
+  toast('Example loaded. Values are illustrative.');
+};
+
+/* import modal */
+function openModal(){ $('#modal').hidden = false; $('#impText').focus(); }
+function closeModal(){ $('#modal').hidden = true; }
+$('#btnImport').onclick = openModal;
+$('#impCancel').onclick = closeModal;
+$('#modal').addEventListener('click', e => { if(e.target.id==='modal') closeModal(); });
+$('#impFile').onchange = e => {
+  const f = e.target.files[0]; if(!f) return;
+  const r = new FileReader(); r.onload = () => { $('#impText').value = r.result; }; r.readAsText(f);
+  e.target.value = '';
+};
+$('#impGo').onclick = () => {
+  const txt = $('#impText').value.trim(); if(!txt) return toast('Paste a systems.cfg or project JSON first.');
+  if(txt.startsWith('{')){
+    try{ const j = JSON.parse(txt); const st = j.state || j; if(!Array.isArray(st.nodes)) throw 0;
+      S = Object.assign(blankState(), st); sel.clear(); selEdge=null; commitRender(); fit(); closeModal(); toast('Project loaded.'); }
+    catch(err){ toast('That JSON is not a project from this tool.'); }
+    return;
+  }
+  loadCfg(txt, false);
+  closeModal();
+};
+function loadCfg(text, quiet){
+  const {st, warn} = parseCfg(text);
+  if(!st.nodes.length){ toast(warn[0] || 'Nothing to import.'); return; }
+  st.opts = S.opts;
+  S = st; sel.clear(); selEdge = null;
+  autoLayout(); commitRender(); fit();
+  if(!quiet){
+    toast(`Imported ${st.nodes.length} components${warn.length?` with ${warn.length} note${warn.length>1?'s':''}`:''}.`);
+    if(warn.length){ showTab('checks'); $('#p-checks').insertAdjacentHTML('afterbegin', warn.map(w=>`<div class="chk-item"><span class="sev info">import</span><div>${esc(w)}</div></div>`).join('')); }
+  }
+}
+
+/* toast */
+let tt;
+function toast(msg){ const t = $('#toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(tt); tt = setTimeout(()=>t.classList.remove('show'), 2800); }
+
+/* ---------------- samples (illustrative values) ---------------- */
+const SAMPLES = {
+airliner:`[HYDRAULICS_SYSTEM_EX1]
+Version = 2
+Reservoir.1 = Name:TankA #MaxCapacity:10
+Reservoir.2 = Name:TankB #MaxCapacity:15
+Valve.1 = Name:ValveSO_A #Type:ShutOff #Circuit:HYD_VALVE_A
+Valve.2 = Name:ValvePTU #Type:ShutOff #Circuit:HYD_VALVE_PTU
+Pump.1 = Name:Pump_ENG_1 #Type:EngineDriven #NormalPressure:3000 #NominalDisplacement:2400 #LiquidCapacity:300 #Index:1
+Pump.2 = Name:Pump_ENG_2 #Type:EngineDriven #NormalPressure:3000 #NominalDisplacement:2400 #LiquidCapacity:300 #Index:2
+Pump.3 = Name:Pump_ELEC_2 #Type:Electric #NormalPressure:3000 #NominalDisplacement:800 #LiquidCapacity:100 #Circuit:HYD_ELEC_PUMP_2 #Mode:Auto
+PTU.1 = Name:PTU #NormalPressure:3000 #NominalDisplacement:1200
+Accumulator.1 = Name:AccumulatorBrakes #NormalPressure:3000 #InitialPressure:1000 #Capacity:800
+Actuator.1 = Name:LandingGear #Type:LandingGear #MinimalPressure:2900 #LiquidConsumption:400
+Actuator.2 = Name:Rudder #Type:Rudder #MinimalPressure:2900 #LiquidConsumption:400 #Redundancy:2
+Actuator.3 = Name:Flaps #Type:Flaps #MinimalPressure:2900 #LiquidConsumption:400
+Actuator.4 = Name:Brakes #Type:Brakes #MinimalPressure:2000 #LiquidConsumption:200
+Junction.1 = Name:JunctionA
+Junction.2 = Name:JunctionB
+Line.1 = Name:TankAToPump #Inputs:TankA #Outputs:Pump_ENG_1
+Line.2 = Name:PumpAToJunctionA #Inputs:Pump_ENG_1 #Outputs:JunctionA #Valves:ValveSO_A
+Line.3 = Name:JunctionAToActuators #Inputs:JunctionA #Outputs:LandingGear,Rudder_1
+Line.4 = Name:JunctionAToPTUMotor #Inputs:JunctionA #Outputs:PTU.MotorInput #Valves:ValvePTU
+Line.5 = Name:TankBToPumps #Inputs:TankB #Outputs:Pump_ENG_2,Pump_ELEC_2,PTU.PumpInput
+Line.6 = Name:PumpsBToJunctionB #Inputs:Pump_ENG_2,Pump_ELEC_2,PTU.PumpOutput #Outputs:JunctionB
+Line.7 = Name:JunctionBToActuators #Inputs:JunctionB #Outputs:Rudder_2,Flaps
+Line.8 = Name:JunctionBToBrakes #Inputs:JunctionB #Outputs:Brakes #Accumulator:AccumulatorBrakes #NonReturn
+Trigger.1 = Condition:AutoStart #Effects:StartPump.Pump_ELEC_2, OpenValve.ValveSO_A, OpenValve.ValvePTU
+Trigger.2 = Condition:AutoShutdown #Effects:ShutdownPump.Pump_ELEC_2, CloseValve.ValvePTU`,
+fighter:`[HYDRAULICS_SYSTEM_EX1]
+Version = 2
+Reservoir.1 = Name:PC1_Res #MaxCapacity:4
+Reservoir.2 = Name:PC2_Res #MaxCapacity:4
+Reservoir.3 = Name:UTL_Res #MaxCapacity:8
+Valve.1 = Name:UTL_Isolate #Type:ShutOff #Circuit:HYD_UTL_ISOLATE #RestPosition:1
+Pump.1 = Name:PC1_Pump #Type:EngineDriven #NormalPressure:3000 #NominalDisplacement:1800 #Index:1
+Pump.2 = Name:PC2_Pump #Type:EngineDriven #NormalPressure:3000 #NominalDisplacement:1800 #Index:2
+Pump.3 = Name:UTL_Pump_L #Type:EngineDriven #NormalPressure:3000 #NominalDisplacement:1800 #Index:1
+Pump.4 = Name:UTL_Pump_R #Type:EngineDriven #NormalPressure:3000 #NominalDisplacement:1800 #Index:2
+Accumulator.1 = Name:BrakeAcc #NormalPressure:3000 #InitialPressure:1000 #Capacity:800
+Actuator.1 = Name:Stabilator #Type:Elevator #MinimalPressure:2800 #LiquidConsumption:300 #Redundancy:2
+Actuator.2 = Name:AileronL #Type:LeftAilerons #MinimalPressure:2800 #LiquidConsumption:150 #Redundancy:2
+Actuator.3 = Name:AileronR #Type:RightAilerons #MinimalPressure:2800 #LiquidConsumption:150 #Redundancy:2
+Actuator.4 = Name:Rudders #Type:Rudder #MinimalPressure:2800 #LiquidConsumption:150 #Redundancy:2
+Actuator.5 = Name:LandingGear #Type:LandingGear #MinimalPressure:1500 #LiquidConsumption:400
+Actuator.6 = Name:Flaps #Type:Flaps #MinimalPressure:1500 #LiquidConsumption:250
+Actuator.7 = Name:Speedbrake #Type:Spoilers #MinimalPressure:2000 #LiquidConsumption:300
+Actuator.8 = Name:Brakes #Type:Brakes #MinimalPressure:2000 #LiquidConsumption:200
+Junction.1 = Name:PC1_Manifold
+Junction.2 = Name:PC2_Manifold
+Junction.3 = Name:UTL_Manifold
+Line.1 = Name:PC1_Suction #Inputs:PC1_Res #Outputs:PC1_Pump
+Line.2 = Name:PC2_Suction #Inputs:PC2_Res #Outputs:PC2_Pump
+Line.3 = Name:UTL_Suction #Inputs:UTL_Res #Outputs:UTL_Pump_L,UTL_Pump_R
+Line.4 = Name:PC1_Pressure #Inputs:PC1_Pump #Outputs:PC1_Manifold
+Line.5 = Name:PC2_Pressure #Inputs:PC2_Pump #Outputs:PC2_Manifold
+Line.6 = Name:UTL_Pressure #Inputs:UTL_Pump_L,UTL_Pump_R #Outputs:UTL_Manifold
+Line.7 = Name:PC1_FlightControls #Inputs:PC1_Manifold #Outputs:Stabilator_1,AileronL_1,AileronR_1
+Line.8 = Name:PC2_FlightControls #Inputs:PC2_Manifold #Outputs:Stabilator_2,AileronL_2,AileronR_2,Rudders_1
+Line.9 = Name:UTL_FlightControls #Inputs:UTL_Manifold #Outputs:Rudders_2 #Valves:UTL_Isolate
+Line.10 = Name:UTL_Services #Inputs:UTL_Manifold #Outputs:LandingGear,Flaps,Speedbrake
+Line.11 = Name:UTL_Brakes #Inputs:UTL_Manifold #Outputs:Brakes #Accumulator:BrakeAcc #NonReturn`,
+light:`[HYDRAULICS_SYSTEM_EX1]
+Version = 2
+Reservoir.1 = Name:Tank #MaxCapacity:10
+Reservoir.2 = Name:BrakesTank #MaxCapacity:1
+Pump.1 = Name:ElectricPump #Type:Electric #NormalPressure:2000 #NominalDisplacement:600 #Circuit:HydraulicPump #Mode:Auto
+Accumulator.1 = Name:GearAccumulator #NormalPressure:2000 #InitialPressure:1700 #Capacity:500
+Actuator.1 = Name:LandingGear #Type:LandingGear #MinimalPressure:1300 #LiquidConsumption:300
+Actuator.2 = Name:Brakes #Type:Brakes #MasterCylinder:True
+Line.1 = Name:TankToPump #Inputs:Tank #Outputs:ElectricPump
+Line.2 = Name:PumpToLdgGear #Inputs:ElectricPump #Outputs:LandingGear #Accumulator:GearAccumulator
+Line.3 = Name:BrakesTankToBrakes #Inputs:BrakesTank #Outputs:Brakes`,
+};
+
+/* ---------------- boot ---------------- */
+let restored = false;
+try{
+  const s = localStorage.getItem(LS);
+  if(s){ const st = JSON.parse(s); if(Array.isArray(st.nodes) && st.nodes.length){ S = Object.assign(blankState(), st); restored = true; } }
+}catch(e){}
+if(!restored){
+  const {st} = parseCfg(SAMPLES.airliner); st.opts = {elec:true}; S = st;
+  autoLayout();
+}
+cur = snapshot(); updUndo();
+renderAll();
+requestAnimationFrame(() => { fit(); });
+window.addEventListener('resize', () => { applyView(); drawWires(); });
+if(document.fonts?.ready) document.fonts.ready.then(() => { if(!restored){ autoLayout(); cur = snapshot(); } renderNodes(); fit(); });
+})();
+</script>
+</body></html>
